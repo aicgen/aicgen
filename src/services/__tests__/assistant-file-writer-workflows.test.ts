@@ -95,18 +95,20 @@ describe('AssistantFileWriter — workflow injection', () => {
       expect(workflowFiles).toHaveLength(6);
     });
 
-    it('should generate workflow files at .claude/commands/ paths', async () => {
+    it('should generate namespaced workflow skills instead of bare slash commands', async () => {
       const files = await writer.generateFiles('claude-code', [], MOCK_SELECTION, '/tmp/test');
       const workflowFiles = files.filter(f => f.type === 'workflow');
-      expect(workflowFiles.some(f => f.path.endsWith('.claude/commands/spec.md'))).toBe(true);
-      expect(workflowFiles.some(f => f.path.endsWith('.claude/commands/ship.md'))).toBe(true);
+      expect(workflowFiles.some(f => f.path.endsWith('.claude/skills/aicgen-spec/SKILL.md'))).toBe(true);
+      expect(workflowFiles.some(f => f.path.endsWith('.claude/skills/aicgen-ship/SKILL.md'))).toBe(true);
+      expect(files.some(f => f.path.includes('.claude/commands/'))).toBe(false);
     });
 
     it('should include Workflows section in CLAUDE.md', async () => {
       const files = await writer.generateFiles('claude-code', [], MOCK_SELECTION, '/tmp/test');
       const claudeMd = files.find(f => f.path.endsWith('CLAUDE.md'));
       expect(claudeMd?.content).toContain('## Workflows');
-      expect(claudeMd?.content).toContain('/spec');
+      expect(claudeMd?.content).toContain('/aicgen-spec');
+      expect(claudeMd?.content).not.toContain('`/ship`');
     });
   });
 
@@ -228,7 +230,7 @@ describe('AssistantFileWriter — workflow injection', () => {
       const files = await writer.generateFiles('claude-code', [], MOCK_SELECTION, '/tmp/test');
       const agentsMd = files.find(f => f.path.endsWith('AGENTS.md'));
       expect(agentsMd?.content).toContain('Workflows');
-      expect(agentsMd?.content).toContain('/spec');
+      expect(agentsMd?.content).toContain('/aicgen-spec');
     });
   });
 });

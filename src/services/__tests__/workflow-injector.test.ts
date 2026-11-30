@@ -92,11 +92,23 @@ describe('WorkflowInjector', () => {
       expect(files).toHaveLength(6);
     });
 
-    it('should place files at .claude/commands/{name}.md', () => {
+    it('should ship namespaced skills so /ship, /plan and friends cannot clash with built-ins', () => {
       const files = injector.generateWorkflowFiles('claude-code');
-      expect(files[0].path).toBe('.claude/commands/spec.md');
-      expect(files[1].path).toBe('.claude/commands/research.md');
-      expect(files[5].path).toBe('.claude/commands/ship.md');
+      expect(files.map(f => f.path)).toEqual([
+        '.claude/skills/aicgen-spec/SKILL.md',
+        '.claude/skills/aicgen-research/SKILL.md',
+        '.claude/skills/aicgen-plan/SKILL.md',
+        '.claude/skills/aicgen-build/SKILL.md',
+        '.claude/skills/aicgen-check/SKILL.md',
+        '.claude/skills/aicgen-ship/SKILL.md',
+      ]);
+    });
+
+    it('should write user-invoked skill frontmatter whose name matches the folder', () => {
+      for (const file of injector.generateWorkflowFiles('claude-code')) {
+        const folder = file.path.split('/')[2];
+        expect(file.content).toMatch(new RegExp(`^---\\nname: ${folder}\\ndescription: ".+"\\ndisable-model-invocation: true\\n---\\n`));
+      }
     });
 
     it('should mark files as type workflow', () => {
@@ -179,12 +191,12 @@ describe('WorkflowInjector', () => {
     });
   });
 
-  describe('buildWorkflowSection', () => {
-    it('should return a markdown string with all 6 commands', () => {
-      const section = injector.buildWorkflowSection();
-      expect(section).toContain('## SDLC Workflows');
-      expect(section).toContain('/spec');
-      expect(section).toContain('/ship');
+  describe('buildWorkflowSummary', () => {
+    it('should list bare names by default and prefixed names for skill-based assistants', () => {
+      expect(injector.buildWorkflowSummary()).toContain('`/ship`');
+      const prefixed = injector.buildWorkflowSummary('aicgen-');
+      expect(prefixed).toContain('`/aicgen-ship`');
+      expect(prefixed).not.toContain('`/ship`');
     });
   });
 

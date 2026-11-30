@@ -30,14 +30,14 @@ This project follows structured coding guidelines organized by category:
 
 Use these slash commands for structured SDLC delivery:
 
-Flow: `/spec` → `/research` → `/plan` → `/build` → `/check` → `/ship`
+Flow: `/aicgen-spec` → `/aicgen-research` → `/aicgen-plan` → `/aicgen-build` → `/aicgen-check` → `/aicgen-ship`
 
-- `/spec` — Capture the full specification for a feature or task before any code is written.
-- `/research` — Analyze the active spec with internal codebase scanning and external web research.
-- `/plan` — Produce a phased, checkpoint-driven implementation plan based on the spec and research findings.
-- `/build` — Execute the next (or a specified) phase of the current implementation plan.
-- `/check` — Verify the current implementation against the active spec — tests, code review, and regression check.
-- `/ship` — Pre-flight wrap-up — verify everything is ready, then draft a PR description.
+- `/aicgen-spec` — Capture the full specification for a feature or task before any code is written.
+- `/aicgen-research` — Analyze the active spec with internal codebase scanning and external web research.
+- `/aicgen-plan` — Produce a phased, checkpoint-driven implementation plan based on the spec and research findings.
+- `/aicgen-build` — Execute the next (or a specified) phase of the current implementation plan.
+- `/aicgen-check` — Verify the current implementation against the active spec — tests, code review, and regression check.
+- `/aicgen-ship` — Pre-flight wrap-up — verify everything is ready, then draft a PR description.
 
 ## Agentic Profile
 
@@ -45,7 +45,7 @@ Flow: `/spec` → `/research` → `/plan` → `/build` → `/check` → `/ship`
 
 Enabled surfaces:
 - Project memory: CLAUDE.md (passive, stable)
-- Slash commands: .claude/commands/*.md (guided, stable)
+- Workflow skills: .claude/skills/aicgen-*/SKILL.md (guided, stable)
 - Project subagents: .claude/agents/*.md (agentic, stable)
 - Project skills: .claude/skills/*/SKILL.md (agentic, stable)
 - Lifecycle hooks: .claude/settings.json (side-effecting, stable)

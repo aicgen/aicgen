@@ -121,7 +121,7 @@ export class AssistantFileWriter {
       : ` and ${selection.architecture} architecture`;
 
     const workflowsSection = hasEnabledCapability('claude-code', selection.level, 'workflow-commands')
-      ? this.workflowInjector.buildWorkflowSummary()
+      ? this.workflowInjector.buildWorkflowSummary('aicgen-')
       : '';
     const agenticProfileSection = buildAgenticProfileSection('claude-code', selection.level);
     const verificationNotes = [
@@ -554,9 +554,7 @@ This project follows **${selection.architecture}** architecture. See architectur
     const workflowsSection = hasWorkflows
       ? selection.assistant === 'codex'
         ? this.workflowInjector.buildCodexWorkflowSummary()
-        : this.workflowInjector.buildWorkflowSummary(
-          selection.assistant === 'copilot' || selection.assistant === 'antigravity' ? 'aicgen-' : ''
-        )
+        : this.workflowInjector.buildWorkflowSummary('aicgen-')
       : '';
 
     const content = `# AGENTS.md

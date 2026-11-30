@@ -50,13 +50,13 @@ export const AGENTIC_CAPABILITIES: AssistantCapability[] = [
   {
     assistant: 'claude-code',
     surface: 'workflow-commands',
-    label: 'Slash commands',
-    output: '.claude/commands/*.md',
+    label: 'Workflow skills',
+    output: '.claude/skills/aicgen-*/SKILL.md',
     minLevel: 'standard',
     stability: 'stable',
     risk: 'guided',
-    docsUrl: 'https://docs.claude.com/en/docs/claude-code/slash-commands',
-    limit: 'Commands are prompts, not enforcement. They should describe repeatable SDLC steps.',
+    docsUrl: 'https://docs.claude.com/en/docs/claude-code/skills',
+    limit: 'Workflow skills are user-invoked (disable-model-invocation) as /aicgen-spec, /aicgen-ship, ...; the aicgen- prefix avoids clashes with built-in commands. They are prompts, not enforcement.',
     enabledByDefault: true,
   },
   {
@@ -92,7 +92,7 @@ export const AGENTIC_CAPABILITIES: AssistantCapability[] = [
     stability: 'stable',
     risk: 'side-effecting',
     docsUrl: 'https://docs.anthropic.com/en/docs/claude-code/hooks',
-    limit: 'Hooks execute shell commands automatically. Do not generate full test-suite hooks; use /check for validation.',
+    limit: 'Hooks execute shell commands automatically. Do not generate full test-suite hooks; use /aicgen-check for validation.',
     enabledByDefault: true,
   },
   {

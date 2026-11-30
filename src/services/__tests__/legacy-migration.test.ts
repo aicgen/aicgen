@@ -27,6 +27,14 @@ describe('legacy aicgen 1.x output migration', () => {
     expect(await findLegacyOutputs(dir, 'claude-code')).toEqual([join(dir, '.claude/guidelines')]);
   });
 
+  it('finds generated bare lifecycle commands but not the user\'s own', async () => {
+    const generated = await write('.claude/commands/ship.md', '# /ship\n\nPre-flight.\n\nSave to docs/specs/{name}.md\n');
+    await write('.claude/commands/plan.md', '# /plan\n\nMy own team planning command.\n');
+    await write('.claude/commands/deploy.md', '# /deploy\n\nSee docs/plans/x.md\n');
+
+    expect(await findLegacyOutputs(dir, 'claude-code')).toEqual([generated]);
+  });
+
   it('only matches Copilot files that look aicgen-generated', async () => {
     const generated = await write('.github/instructions/security.instructions.md', '---\napplyTo: "**/*"\ndescription: "Security guidelines"\n---\n');
     await write('.github/instructions/security-team.instructions.md', '---\napplyTo: "**/*"\ndescription: "Security guidelines"\n---\n');

@@ -316,6 +316,11 @@ jobs:
           prerelease: false
           generate_release_notes: true
           body: |
+            ## Highlights in 2.0.1
+
+            - SDLC workflow commands are now `/acg-spec`, `/acg-research`, `/acg-plan`, `/acg-build`, `/acg-check` and `/acg-ship` on Claude Code, Copilot, Antigravity and Codex, so they no longer clash with built-in commands such as `/plan` or `/ship`.
+            - Claude Code workflows ship as skills (`.claude/skills/acg-*`); re-running `aicgen init` removes the previously generated command files.
+
             ## Highlights in 2.0.0
 
             - Context-budgeted output: always-on files hold only commands and a guideline index; guidelines load as path-scoped rules or on-demand skills.

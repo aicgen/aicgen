@@ -1,6 +1,6 @@
 ---
 name: aicgen-check
-description: "Verify the current implementation against the active spec \u2014 tests, code review, and regression check. Runs the aicgen /check SDLC step."
+description: "Verify the current implementation against the active spec — tests, code review, and regression check. Runs the aicgen /check SDLC step."
 disable-model-invocation: true
 ---
 

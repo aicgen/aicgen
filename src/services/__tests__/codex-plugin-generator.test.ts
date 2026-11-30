@@ -56,8 +56,8 @@ describe('CodexPluginGenerator', () => {
       expect(JSON.parse(manifest!.content).name).toBe(CODEX_SDLC_PLUGIN_NAME);
       expect(skillFiles).toHaveLength(6);
       expect(skillFiles.some(file => file.path.endsWith('skills/aicgen-plan/SKILL.md'))).toBe(true);
-      expect(skillFiles.find(file => file.path.endsWith('skills/aicgen-plan/SKILL.md'))?.content).toContain('/aicgen-plan');
-      expect(skillFiles.find(file => file.path.endsWith('skills/aicgen-plan/SKILL.md'))?.content).toContain('legacy aicgen `/plan`');
+      expect(skillFiles.find(file => file.path.endsWith('skills/aicgen-plan/SKILL.md'))?.content).toContain('name: aicgen-plan');
+      expect(skillFiles.find(file => file.path.endsWith('skills/aicgen-plan/SKILL.md'))?.content).not.toMatch(/legacy/i);
     } finally {
       await rm(tempDir, { recursive: true, force: true });
     }

@@ -200,15 +200,6 @@ describe('WorkflowInjector', () => {
     });
   });
 
-  describe('buildCodexWorkflowSection', () => {
-    it('should return namespaced Codex workflow commands', () => {
-      const section = injector.buildCodexWorkflowSection();
-      expect(section).toContain('/aicgen-spec');
-      expect(section).toContain('/aicgen-plan');
-      expect(section).toContain('Legacy aicgen');
-    });
-  });
-
   describe('generateCopilotAgentFiles', () => {
     it('should return an AICGEN review custom agent with the required profile fields', () => {
       const files = injector.generateCopilotAgentFiles();

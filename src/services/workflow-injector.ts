@@ -116,42 +116,6 @@ ${bullets}
 `;
   }
 
-  buildCodexWorkflowSummary(): string {
-    const flow = this.commands.map(cmd => `\`/aicgen-${cmd.name}\``).join(' → ');
-    const bullets = this.commands
-      .map(cmd => `- \`/aicgen-${cmd.name}\` — ${cmd.description} (legacy aicgen \`/${cmd.name}\`)`)
-      .join('\n');
-
-    return `## Workflows
-
-Use the project-local \`aicgen-sdlc\` Codex plugin for structured SDLC delivery:
-
-Flow: ${flow}
-
-${bullets}
-
-`;
-  }
-
-  buildCodexWorkflowSection(): string {
-    const flow = this.commands.map(cmd => `\`/aicgen-${cmd.name}\``).join(' → ');
-    const commandDocs = this.commands
-      .map(cmd => `### /aicgen-${cmd.name} (aicgen /${cmd.name})\n${cmd.description}\n\n${cmd.content}`)
-      .join('\n\n---\n\n');
-
-    return `## SDLC Workflows
-
-The project-local \`aicgen-sdlc\` Codex plugin provides these lifecycle skills. Use the namespaced commands in Codex to avoid conflicts with built-in Codex commands such as \`/plan\`.
-
-Flow: ${flow}
-
-Legacy aicgen command names such as \`/spec\`, \`/research\`, and \`/plan\` refer to the same lifecycle steps, but Codex users should invoke the namespaced \`/aicgen-*\` commands.
-
-All spec and plan artifacts are saved to the \`docs/\` directory (created automatically if it does not exist).
-
-${commandDocs}`;
-  }
-
   /** Workflow skills: one folder per command; invoked explicitly, never auto-selected by the model. */
   generateWorkflowSkillFiles(dir: string): GeneratedFile[] {
     return this.commands.map(cmd => {

@@ -552,9 +552,7 @@ This project follows **${selection.architecture}** architecture. See architectur
       ? hasEnabledCapability('codex', selection.level, 'skills')
       : hasEnabledCapability(selection.assistant, selection.level, 'workflow-commands');
     const workflowsSection = hasWorkflows
-      ? selection.assistant === 'codex'
-        ? this.workflowInjector.buildCodexWorkflowSummary()
-        : this.workflowInjector.buildWorkflowSummary('aicgen-')
+      ? this.workflowInjector.buildWorkflowSummary('aicgen-')
       : '';
 
     const content = `# AGENTS.md

@@ -3,6 +3,7 @@ import { homedir } from 'os';
 import { join } from 'path';
 import { AIAssistant } from '../models/project.js';
 import { EMBEDDED_SDLC_CONTENT } from '../embedded-data.js';
+import { WORKFLOW_PREFIX, workflowSkillName } from './workflow-names.js';
 
 export interface GeneratedFile {
   path: string;
@@ -80,7 +81,7 @@ export class WorkflowInjector {
       // Skills are the portable, supported way to ship reusable workflows: Copilot has
       // deprecated prompt files and Antigravity has deprecated workflows in favour of them.
       // Claude Code merged custom commands into skills, and bare names such as /plan or /ship
-      // clash with built-in or user commands, so every assistant gets the namespaced aicgen-* name.
+      // clash with built-in or user commands, so every assistant gets the namespaced acg-* name.
       case 'claude-code':
         return this.generateWorkflowSkillFiles('.claude/skills');
 
@@ -98,8 +99,8 @@ export class WorkflowInjector {
     }
   }
 
-  /** `prefix` is 'aicgen-' for skill-based workflows, which are invoked as /aicgen-spec. */
-  buildWorkflowSummary(prefix = ''): string {
+  /** `prefix` is WORKFLOW_PREFIX for skill-based workflows, which are invoked as /acg-spec. */
+  buildWorkflowSummary(prefix = WORKFLOW_PREFIX): string {
     const flow = this.commands.map(cmd => `\`/${prefix}${cmd.name}\``).join(' → ');
     const bullets = this.commands
       .map(cmd => `- \`/${prefix}${cmd.name}\` — ${cmd.description}`)
@@ -119,7 +120,7 @@ ${bullets}
   /** Workflow skills: one folder per command; invoked explicitly, never auto-selected by the model. */
   generateWorkflowSkillFiles(dir: string): GeneratedFile[] {
     return this.commands.map(cmd => {
-      const name = `aicgen-${cmd.name}`;
+      const name = workflowSkillName(cmd.name);
       const description = `${cmd.description} Runs the aicgen /${cmd.name} SDLC step.`.slice(0, 300);
       return {
         path: `${dir}/${name}/SKILL.md`,

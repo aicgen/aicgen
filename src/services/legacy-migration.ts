@@ -2,6 +2,7 @@ import { readdir, readFile, rm } from 'fs/promises';
 import { join } from 'path';
 import { AIAssistant } from '../models/project.js';
 import { exists } from '../utils/file.js';
+import { LIFECYCLE_COMMAND_NAMES } from './workflow-names.js';
 
 /**
  * aicgen 1.x inlined every guideline of a category into one large always-on file.
@@ -16,9 +17,6 @@ const LEGACY_CATEGORY_SLUGS = new Set([
   'design-patterns', 'devops', 'error-handling', 'general', 'language',
   'performance', 'security', 'testing',
 ]);
-
-/** The SDLC lifecycle commands that older versions generated under bare names. */
-const LIFECYCLE_COMMAND_NAMES = ['spec', 'research', 'plan', 'build', 'check', 'ship'];
 
 const LEGACY_WORKFLOW_NAMES = new Set([
   'spec', 'research', 'plan', 'build', 'check', 'ship',

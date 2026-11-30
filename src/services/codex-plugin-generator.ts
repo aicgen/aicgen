@@ -4,6 +4,7 @@ import { GeneratedFile, WorkflowCommand } from './workflow-injector.js';
 import { writeFile } from '../utils/file.js';
 import { InstructionLevel } from '../models/profile.js';
 import { isProfileAtLeast } from './agentic-capabilities.js';
+import { workflowSkillName } from './workflow-names.js';
 
 export const CODEX_SDLC_PLUGIN_NAME = 'aicgen-sdlc';
 export const CODEX_SDLC_PLUGIN_ROOT = `plugins/${CODEX_SDLC_PLUGIN_NAME}`;
@@ -108,9 +109,9 @@ export class CodexPluginGenerator {
         privacyPolicyURL: 'https://github.com/aicgen/aicgen',
         termsOfServiceURL: 'https://github.com/aicgen/aicgen',
         defaultPrompt: [
-          'Run /aicgen-spec for this feature',
-          'Run /aicgen-plan from my spec',
-          'Run /aicgen-check before shipping',
+          'Run /acg-spec for this feature',
+          'Run /acg-plan from my spec',
+          'Run /acg-check before shipping',
         ],
         brandColor: '#0EA5E9',
         screenshots: [],
@@ -245,7 +246,7 @@ ${skill.body.map(item => `- ${item}`).join('\n')}
   }
 
   private skillName(cmd: WorkflowCommand): string {
-    return `aicgen-${cmd.name}`;
+    return workflowSkillName(cmd.name);
   }
 }
 

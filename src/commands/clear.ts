@@ -4,6 +4,7 @@ import { readdir, rm } from 'fs/promises';
 import { join } from 'path';
 import { existsSync } from 'fs';
 import { getAllClearTargets } from '../services/assistant-registry.js';
+import { isAicgenOwnedEntry } from '../services/workflow-names.js';
 import { removeCodexMarketplaceEntry } from '../services/codex-plugin-generator.js';
 
 export async function clearCommand(options: { force?: boolean } = {}) {
@@ -57,7 +58,7 @@ export async function clearCommand(options: { force?: boolean } = {}) {
       if (config.cleanup === 'aicgen-children') {
         // Shared folder: remove only what aicgen generated, never the user's own files.
         const entries = await readdir(fullPath);
-        const owned = entries.filter(entry => entry.startsWith('aicgen-'));
+        const owned = entries.filter(entry => isAicgenOwnedEntry(entry));
         for (const entry of owned) {
           await rm(join(fullPath, entry), { recursive: true, force: true });
         }

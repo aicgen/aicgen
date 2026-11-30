@@ -121,7 +121,7 @@ export class AssistantFileWriter {
       : ` and ${selection.architecture} architecture`;
 
     const workflowsSection = hasEnabledCapability('claude-code', selection.level, 'workflow-commands')
-      ? this.workflowInjector.buildWorkflowSummary('aicgen-')
+      ? this.workflowInjector.buildWorkflowSummary()
       : '';
     const agenticProfileSection = buildAgenticProfileSection('claude-code', selection.level);
     const verificationNotes = [
@@ -196,7 +196,7 @@ ${verificationNotes}
 
     const extras: string[] = [];
     if (hasEnabledCapability('copilot', selection.level, 'workflow-commands')) {
-      extras.push('- Workflow skills (invoke as `/aicgen-spec`, `/aicgen-plan`, ...): `.github/skills/aicgen-*/`');
+      extras.push('- Workflow skills (invoke as `/acg-spec`, `/acg-plan`, ...): `.github/skills/acg-*/`');
     }
     if (hasEnabledCapability('copilot', selection.level, 'hooks')) {
       extras.push('- Guard hook: `.github/hooks/aicgen-guard.json`');
@@ -552,7 +552,7 @@ This project follows **${selection.architecture}** architecture. See architectur
       ? hasEnabledCapability('codex', selection.level, 'skills')
       : hasEnabledCapability(selection.assistant, selection.level, 'workflow-commands');
     const workflowsSection = hasWorkflows
-      ? this.workflowInjector.buildWorkflowSummary('aicgen-')
+      ? this.workflowInjector.buildWorkflowSummary()
       : '';
 
     const content = `# AGENTS.md

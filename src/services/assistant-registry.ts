@@ -87,7 +87,7 @@ const ASSISTANT_DEFINITIONS: AssistantDefinition[] = [
     nextSteps: [
       'Review .agents/rules/aicgen-instructions.md and AGENTS.md',
       'Review .agents/rules/ (glob and model-decision rules)',
-      'Review .agents/skills/aicgen-* (workflow skills)',
+      'Review .agents/skills/acg-* (workflow skills)',
       'Open project in Antigravity',
     ],
   },
@@ -114,7 +114,7 @@ const ASSISTANT_DEFINITIONS: AssistantDefinition[] = [
       'Review AGENTS.md and the guideline skills in .agents/skills/',
       'Review plugins/aicgen-sdlc/ and .agents/plugins/marketplace.json',
       'Restart Codex from this repository root so the project marketplace is loaded',
-      'Use the aicgen-sdlc plugin skills with /aicgen-spec, /aicgen-plan, and /aicgen-check',
+      'Use the aicgen-sdlc plugin skills with /acg-spec, /acg-plan, and /acg-check',
     ],
   },
 ];

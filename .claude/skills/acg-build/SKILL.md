@@ -1,5 +1,5 @@
 ---
-name: aicgen-build
+name: acg-build
 description: "Execute the next (or a specified) phase of the current implementation plan. Runs the aicgen /build SDLC step."
 disable-model-invocation: true
 ---

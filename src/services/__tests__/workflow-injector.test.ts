@@ -95,12 +95,12 @@ describe('WorkflowInjector', () => {
     it('should ship namespaced skills so /ship, /plan and friends cannot clash with built-ins', () => {
       const files = injector.generateWorkflowFiles('claude-code');
       expect(files.map(f => f.path)).toEqual([
-        '.claude/skills/aicgen-spec/SKILL.md',
-        '.claude/skills/aicgen-research/SKILL.md',
-        '.claude/skills/aicgen-plan/SKILL.md',
-        '.claude/skills/aicgen-build/SKILL.md',
-        '.claude/skills/aicgen-check/SKILL.md',
-        '.claude/skills/aicgen-ship/SKILL.md',
+        '.claude/skills/acg-spec/SKILL.md',
+        '.claude/skills/acg-research/SKILL.md',
+        '.claude/skills/acg-plan/SKILL.md',
+        '.claude/skills/acg-build/SKILL.md',
+        '.claude/skills/acg-check/SKILL.md',
+        '.claude/skills/acg-ship/SKILL.md',
       ]);
     });
 
@@ -126,12 +126,12 @@ describe('WorkflowInjector', () => {
     it('should return one skill per command instead of prompt files or an always-on instruction file', () => {
       const files = injector.generateWorkflowFiles('copilot');
       expect(files.map(f => f.path)).toEqual([
-        '.github/skills/aicgen-spec/SKILL.md',
-        '.github/skills/aicgen-research/SKILL.md',
-        '.github/skills/aicgen-plan/SKILL.md',
-        '.github/skills/aicgen-build/SKILL.md',
-        '.github/skills/aicgen-check/SKILL.md',
-        '.github/skills/aicgen-ship/SKILL.md',
+        '.github/skills/acg-spec/SKILL.md',
+        '.github/skills/acg-research/SKILL.md',
+        '.github/skills/acg-plan/SKILL.md',
+        '.github/skills/acg-build/SKILL.md',
+        '.github/skills/acg-check/SKILL.md',
+        '.github/skills/acg-ship/SKILL.md',
       ]);
     });
 
@@ -184,19 +184,19 @@ describe('WorkflowInjector', () => {
       expect(files).toHaveLength(6);
     });
 
-    it('should place workflow skills at .agents/skills/aicgen-{name}/SKILL.md', () => {
+    it('should place workflow skills at .agents/skills/acg-{name}/SKILL.md', () => {
       const files = injector.generateWorkflowFiles('antigravity');
-      expect(files[0].path).toBe('.agents/skills/aicgen-spec/SKILL.md');
-      expect(files[5].path).toBe('.agents/skills/aicgen-ship/SKILL.md');
+      expect(files[0].path).toBe('.agents/skills/acg-spec/SKILL.md');
+      expect(files[5].path).toBe('.agents/skills/acg-ship/SKILL.md');
     });
   });
 
   describe('buildWorkflowSummary', () => {
-    it('should list bare names by default and prefixed names for skill-based assistants', () => {
-      expect(injector.buildWorkflowSummary()).toContain('`/ship`');
-      const prefixed = injector.buildWorkflowSummary('aicgen-');
-      expect(prefixed).toContain('`/aicgen-ship`');
-      expect(prefixed).not.toContain('`/ship`');
+    it('should list the namespaced acg-* commands by default', () => {
+      const summary = injector.buildWorkflowSummary();
+      expect(summary).toContain('`/acg-ship`');
+      expect(summary).not.toContain('`/ship`');
+      expect(summary).not.toContain('aicgen-');
     });
   });
 

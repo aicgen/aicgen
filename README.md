@@ -24,8 +24,8 @@
 - **📚 116 Guidelines** - Organized into 12 categories (Language, Architecture, Testing, Security, etc.)
 - **🎨 Interactive CLI** - Professional wizard with smart defaults and back navigation
 - **⚡ Agentic Profiles** - Three progressive levels: `basic`, `standard`, and `full`
-- **🔁 SDLC Workflows** - `/aicgen-spec`, `/aicgen-research`, `/aicgen-plan`, `/aicgen-build`, `/aicgen-check`, and `/aicgen-ship` (namespaced so they never clash with built-in assistant commands)
-- **🧩 Codex SDLC Plugin** - Project-local `aicgen-sdlc` plugin with namespaced `/aicgen-*` skills
+- **🔁 SDLC Workflows** - `/acg-spec`, `/acg-research`, `/acg-plan`, `/acg-build`, `/acg-check`, and `/acg-ship` (namespaced so they never clash with built-in assistant commands)
+- **🧩 Codex SDLC Plugin** - Project-local `aicgen-sdlc` plugin with namespaced `/acg-*` skills
 - **🏗️ Architecture Aware** - Supports Microservices, Modular Monoliths, Hexagonal, and more
 - **📦 Zero External Dependencies** - All guideline data is embedded in the binary
 
@@ -157,7 +157,7 @@ CLAUDE.md                      # Concise instructions (index + commands)
 ├── rules/                     # Path-scoped guidelines (paths: globs)
 │   ├── rust-basics.md
 │   └── ...
-├── skills/aicgen-*/SKILL.md   # On-demand guidelines, review skills, and Standard+ SDLC workflows (/aicgen-spec ... /aicgen-ship)
+├── skills/aicgen-*/SKILL.md   # On-demand guidelines, review skills, and Standard+ SDLC workflows (/acg-spec ... /acg-ship)
 └── agents/                    # Full profile sub-agents
 ```
 
@@ -166,7 +166,7 @@ CLAUDE.md                      # Concise instructions (index + commands)
 .github/
 ├── copilot-instructions.md    # Concise instructions
 ├── instructions/*.instructions.md   # Scoped guidelines (applyTo globs)
-├── skills/aicgen-*/SKILL.md   # On-demand guidelines + Standard+ SDLC workflow skills (/aicgen-spec ... /aicgen-ship)
+├── skills/aicgen-*/SKILL.md   # On-demand guidelines + Standard+ SDLC workflow skills (/acg-spec ... /acg-ship)
 └── agents/                    # Full profile custom agents
 ```
 
@@ -177,7 +177,7 @@ AGENTS.md                      # Commands and guideline index (read natively)
 ├── rules/
 │   ├── aicgen-instructions.md # Always-on role (trigger: always_on)
 │   └── aicgen-*.md            # trigger: glob or model_decision, split below 24,000 bytes
-└── skills/aicgen-*/SKILL.md   # Standard+ SDLC workflow skills (/aicgen-spec ... /aicgen-ship)
+└── skills/aicgen-*/SKILL.md   # Standard+ SDLC workflow skills (/acg-spec ... /acg-ship)
 ```
 
 ### For Codex

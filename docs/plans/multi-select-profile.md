@@ -89,7 +89,9 @@ _Build notes: the `AGENTS.md` profile block uses singular labels for one value a
 - A 4-language `basic` fixture produces the budget warning.
 - Gate passes.
 
-### Phase 5: Persistence round-trip
+### Phase 5: Persistence round-trip — ✅ complete
+
+_Build notes: the parser is `parseProfileBlock` in `profile-selection.ts`; `loadExistingConfig` is exported for tests. `generation-manifest.ts` and `legacy-migration.ts` needed no change._
 
 **Files**
 - Modify `src/commands/quick-add.ts`: `loadExistingConfig` returns arrays; the parser reads `**Languages:** a, b` and the legacy `**Language:** a`; fix the single-word regex (`[\w-#]+`); defaults become arrays; the printed summary joins values; `buildAddableTree` and `getGuidelinesForProfile` calls use arrays; `appendGuidelines` receives the languages.

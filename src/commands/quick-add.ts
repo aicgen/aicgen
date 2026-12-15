@@ -4,12 +4,13 @@ import { existsSync } from 'fs';
 import { readFile } from 'fs/promises';
 import { join } from 'path';
 import ora from 'ora';
-import { AIAssistant, Language, ProjectType } from '../models/project';
+import { AIAssistant } from '../models/project';
 import { GuidelineLoader } from '../services/guideline-loader';
 import { showBanner } from '../utils/banner';
 import { AssistantFileWriter } from '../services/assistant-file-writer';
-import { ProfileSelection, ArchitectureType, InstructionLevel } from '../models/profile';
+import { ProfileSelection } from '../models/profile';
 import { ConfigGenerator } from '../services/config-generator';
+import { parseProfileBlock } from '../services/profile-selection.js';
 import { CONFIG } from '../config.js';
 import { detectAssistant } from '../services/assistant-registry.js';
 import { buildGuidelineUnits, renderGuidelineFiles } from '../services/guideline-delivery.js';
@@ -227,7 +228,7 @@ export async function quickAddCommand() {
   }
 }
 
-async function loadExistingConfig(projectPath: string, assistant: AIAssistant): Promise<ProfileSelection> {
+export async function loadExistingConfig(projectPath: string, assistant: AIAssistant): Promise<ProfileSelection> {
   // Default fallback - get project name from path
   const pathParts = projectPath.split(/[/\\]/);
   const defaultName = pathParts[pathParts.length - 1] || 'project';
@@ -283,33 +284,7 @@ async function loadExistingConfig(projectPath: string, assistant: AIAssistant): 
     if (filePath && existsSync(filePath)) {
       content = await readFile(filePath, 'utf-8');
 
-      // Extract Language
-      const langMatch = content.match(/Language:\*\*\s*([\w-#]+)/i) || content.match(/Language:\s*([\w-#]+)/i);
-      if (langMatch && langMatch[1]) {
-        config.languages = [langMatch[1].toLowerCase().trim() as Language];
-      }
-
-      // Extract Architecture
-      const archMatch = content.match(/Architecture:\*\*\s*([\w-]+)/i) || content.match(/Architecture:\s*([\w-]+)/i);
-      if (archMatch && archMatch[1]) {
-        config.architectures = [archMatch[1].toLowerCase().trim() as ArchitectureType];
-      }
-
-      // Extract Type
-      const typeMatch = content.match(/Type:\*\*\s*([\w-]+)/i) || content.match(/Type:\s*([\w-]+)/i);
-      if (typeMatch && typeMatch[1]) {
-        const typeStr = typeMatch[1].toLowerCase().trim();
-        // Simple mapping verification
-        if (['web', 'api', 'cli', 'library', 'desktop', 'mobile', 'other'].includes(typeStr)) {
-          config.projectTypes = [typeStr as ProjectType];
-        }
-      }
-
-      // Extract Level
-      const levelMatch = content.match(/Level:\*\*\s*([\w-]+)/i) || content.match(/Level:\s*([\w-]+)/i);
-      if (levelMatch && levelMatch[1]) {
-        config.level = levelMatch[1].toLowerCase().trim() as InstructionLevel;
-      }
+      Object.assign(config, parseProfileBlock(content));
     }
   } catch (err) {
     console.log(chalk.yellow(`\n⚠️  Could not parse existing config, using defaults: ${err}`));

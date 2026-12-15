@@ -4,6 +4,7 @@ import {
   normalizeList,
   normalizeSelection,
   parseList,
+  parseProfileBlock,
   validateList,
 } from '../profile-selection';
 
@@ -119,5 +120,63 @@ describe('formatList', () => {
 
   it('joins three values with commas and "and"', () => {
     expect(formatList(['typescript', 'python', 'go'])).toBe('typescript, python and go');
+  });
+});
+
+describe('parseProfileBlock', () => {
+  it('reads the plural lines written for several values', () => {
+    const parsed = parseProfileBlock(
+      '**Languages:** typescript, python\n**Types:** api, cli\n**Instruction Level:** full\n**Architectures:** hexagonal, event-driven\n**Datasources:** sql, nosql\n'
+    );
+
+    expect(parsed).toEqual({
+      languages: ['typescript', 'python'],
+      projectTypes: ['api', 'cli'],
+      level: 'full',
+      architectures: ['hexagonal', 'event-driven'],
+      datasources: ['sql', 'nosql'],
+    });
+  });
+
+  it('reads the singular lines written for one value and by aicgen 2.0.0', () => {
+    const parsed = parseProfileBlock('**Language:** rust\n**Type:** cli\n**Instruction Level:** standard\n**Architecture:** layered\n');
+
+    expect(parsed).toEqual({ languages: ['rust'], projectTypes: ['cli'], level: 'standard', architectures: ['layered'] });
+  });
+
+  it('reads plain and bulleted lines from hand-edited files', () => {
+    const parsed = parseProfileBlock('- Language: go\nArchitecture: microservices\n');
+
+    expect(parsed).toEqual({ languages: ['go'], architectures: ['microservices'] });
+  });
+
+  it('ignores values it does not know and keeps the rest', () => {
+    const parsed = parseProfileBlock('**Languages:** typescript, cobol, python\n');
+
+    expect(parsed.languages).toEqual(['typescript', 'python']);
+  });
+
+  it('leaves a field out when none of its values are known', () => {
+    expect(parseProfileBlock('**Language:** cobol\n').languages).toBeUndefined();
+  });
+
+  it('applies the exclusive-value rule', () => {
+    expect(parseProfileBlock('**Datasources:** sql, none\n').datasources).toEqual(['none']);
+  });
+
+  it('does not take the instruction level for a project type', () => {
+    expect(parseProfileBlock('**Instruction Level:** full\n').projectTypes).toBeUndefined();
+  });
+
+  it('maps the old "expert" level to full', () => {
+    expect(parseProfileBlock('**Instruction Level:** expert\n').level).toBe('full');
+  });
+
+  it('ignores an unknown level', () => {
+    expect(parseProfileBlock('**Instruction Level:** wild\n').level).toBeUndefined();
+  });
+
+  it('returns nothing for text without a profile block', () => {
+    expect(parseProfileBlock('# Notes\n\nNothing here.\n')).toEqual({});
   });
 });

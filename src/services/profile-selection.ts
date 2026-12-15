@@ -1,5 +1,5 @@
 import { LANGUAGES, PROJECT_TYPES, ARCHITECTURES, DATASOURCES } from '../constants';
-import { ArchitectureType, DatasourceType, InstructionLevel, ProfileSelection } from '../models/profile';
+import { ArchitectureType, DatasourceType, InstructionLevel, normalizeInstructionLevel, ProfileSelection } from '../models/profile';
 import { AIAssistant, Language, ProjectType } from '../models/project';
 
 /**
@@ -168,6 +168,64 @@ export function formatList(values: readonly string[]): string {
  */
 export function formatProfileLine(label: string, values: readonly string[]): string {
   return `**${values.length > 1 ? `${label}s` : label}:** ${values.join(', ')}`;
+}
+
+/** The profile fields found in an instruction file; fields that are missing or unreadable are left out. */
+export interface ParsedProfile {
+  languages?: Language[];
+  architectures?: ArchitectureType[];
+  projectTypes?: ProjectType[];
+  datasources?: DatasourceType[];
+  level?: InstructionLevel;
+}
+
+/** Values after `Label:` on a line of the profile block (bold, plain or bulleted), split on commas. */
+function profileLineValues(content: string, label: string): string[] | undefined {
+  const line = new RegExp(`^[ \\t]*(?:[-*][ \\t]+)?(?:\\*\\*)?${label}s?:(?:\\*\\*)?[ \\t]*(.+)$`, 'im');
+  const match = content.match(line);
+  if (!match?.[1]) return undefined;
+  return match[1].split(',').map(value => value.trim().toLowerCase()).filter(value => value !== '');
+}
+
+function validListFor<D extends SelectionDimension>(
+  dimension: D,
+  content: string,
+  label: string
+): DimensionValues[D][] | undefined {
+  const known = (profileLineValues(content, label) ?? []).filter(value => DIMENSIONS[dimension].valid.has(value));
+  return known.length > 0 ? normalizeList(dimension, known as DimensionValues[D][]) : undefined;
+}
+
+/**
+ * Reads the profile back from the `AGENTS.md` block written by aicgen: `**Languages:** a, b`
+ * (or the singular `**Language:** a` written for one value, and the same forms from 2.0.0 files).
+ * Unknown values are ignored so a hand-edited file never breaks the command.
+ */
+export function parseProfileBlock(content: string): ParsedProfile {
+  const parsed: ParsedProfile = {};
+
+  const languages = validListFor('languages', content, 'Language');
+  if (languages) parsed.languages = languages;
+
+  const architectures = validListFor('architectures', content, 'Architecture');
+  if (architectures) parsed.architectures = architectures;
+
+  const projectTypes = validListFor('projectTypes', content, 'Type');
+  if (projectTypes) parsed.projectTypes = projectTypes;
+
+  const datasources = validListFor('datasources', content, 'Datasource');
+  if (datasources) parsed.datasources = datasources;
+
+  const [levelText] = profileLineValues(content, '(?:Instruction )?Level') ?? [];
+  if (levelText) {
+    try {
+      parsed.level = normalizeInstructionLevel(levelText);
+    } catch {
+      // An unknown level keeps the default.
+    }
+  }
+
+  return parsed;
 }
 
 /**

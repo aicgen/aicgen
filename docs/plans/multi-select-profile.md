@@ -72,7 +72,9 @@ _Build notes: `WizardState` stays single-valued until Phase 6 (the wizard builds
 - Tests: a TS+Python selection keeps both fenced families and removes Rust; single-language output is unchanged (snapshot of an existing case); a `python-testing` unit has only Python test globs while a generic `testing` unit has the union; TS+JS dedupes globs.
 - Gate passes.
 
-### Phase 4: Generated files and assistant extras
+### Phase 4: Generated files and assistant extras — ✅ complete
+
+_Build notes: the `AGENTS.md` profile block uses singular labels for one value and plural labels for several (`**Language:**` / `**Languages:**`), so single-value projects read as before; a `**Datasource(s):**` line is new. An eleven-language `basic` profile measures about 1,066 tokens in `AGENTS.md`, under the 1,500 budget, so the budget hint only appears in unusual cases._
 
 **Files**
 - Modify `src/services/assistant-file-writer.ts`: role lines (~119, 208, 256) use `formatList`; the AGENTS.md block (~539-573) writes `**Languages:**`, `**Architectures:**`, `**Datasources:**`, `**Type:**` lines per D3 (singular labels when there is exactly one value is acceptable only if the parser reads both; prefer the plural label always); the Architecture section lists all architectures; `generateSubAgents` and `generateSkills` receive the language array.

@@ -162,6 +162,15 @@ export function formatList(values: readonly string[]): string {
 }
 
 /**
+ * One `**Label:** a, b` line of the profile block in AGENTS.md. The label is singular for one
+ * value (`Language`) and plural for several (`Languages`), so single-value profiles read the
+ * same as they always have.
+ */
+export function formatProfileLine(label: string, values: readonly string[]): string {
+  return `**${values.length > 1 ? `${label}s` : label}:** ${values.join(', ')}`;
+}
+
+/**
  * First value of a list.
  * @deprecated Transitional helper for code that still handles a single value; each use is
  * replaced when its area becomes multi-value, and the helper is removed at the end.

@@ -27,13 +27,12 @@ const RUST_STANDARDS = `### Rust Standards
 - \`cargo fmt --check\` and \`cargo clippy --all-targets -- -D warnings\` pass; exceptions use \`#[expect(lint, reason = "...")]\`
 - Public enums/structs that may grow are \`#[non_exhaustive]\`; public items are documented`;
 
-function languageStandards(language?: string): string {
+function standardsFor(language: string): string {
   switch (language) {
     case 'rust':
       return RUST_STANDARDS;
     case 'typescript':
     case 'javascript':
-    case undefined:
       return TYPESCRIPT_STANDARDS;
     default:
       return `### ${language} Standards
@@ -43,8 +42,16 @@ function languageStandards(language?: string): string {
   }
 }
 
-function languageSecurityChecks(language?: string): string {
-  if (language !== 'rust') {
+/** Standards of every selected language; languages that share the same text (TypeScript, JavaScript) appear once. */
+function languageStandards(languages: readonly string[]): string {
+  if (languages.length === 0) {
+    return TYPESCRIPT_STANDARDS;
+  }
+  return [...new Set(languages.map(standardsFor))].join('\n\n');
+}
+
+function languageSecurityChecks(languages: readonly string[]): string {
+  if (!languages.includes('rust')) {
     return '';
   }
 
@@ -62,10 +69,10 @@ function languageSecurityChecks(language?: string): string {
  * Generate sub-agent templates with configured models
  * Models can be customized via environment variables or ~/.aicgen/config.yml
  */
-function getEmbeddedAgents(language?: string): Record<string, string> {
+function getEmbeddedAgents(languages: readonly string[]): Record<string, string> {
   const config = getSubAgentConfig();
-  const standards = languageStandards(language);
-  const securityExtras = languageSecurityChecks(language);
+  const standards = languageStandards(languages);
+  const securityExtras = languageSecurityChecks(languages);
 
   return {
     'guideline-checker': `---
@@ -350,14 +357,14 @@ export class SubAgentGenerator {
   async generateSubAgents(
     guidelineIds: string[],
     level: InstructionLevel = 'standard',
-    language?: string
+    languages: readonly string[] = []
   ): Promise<SubAgentTemplate[]> {
     if (!isProfileAtLeast(level, 'full')) {
       return [];
     }
 
     const agents: SubAgentTemplate[] = [];
-    const EMBEDDED_AGENTS = getEmbeddedAgents(language);
+    const EMBEDDED_AGENTS = getEmbeddedAgents(languages);
 
     agents.push({
       name: 'guideline-checker',
@@ -386,13 +393,13 @@ export class SubAgentGenerator {
   async generateSkills(
     guidelineIds: string[],
     level: InstructionLevel = 'standard',
-    language?: string
+    languages: readonly string[] = []
   ): Promise<SkillTemplate[]> {
     if (!isProfileAtLeast(level, 'full')) {
       return [];
     }
 
-    const agents = await this.generateSubAgents(guidelineIds, level, language);
+    const agents = await this.generateSubAgents(guidelineIds, level, languages);
     return agents.map(agent => ({
       name: this.skillName(agent.name),
       content: this.buildSkill(agent),

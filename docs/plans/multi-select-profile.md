@@ -124,7 +124,9 @@ _Build notes: `aicgen init` is an alias of `configure` (`src/index.ts`), so `con
 - Legacy analysis JSON (single fields) still validates.
 - Gate passes, including no remaining uses of the singular fields (`grep -rn "\.language\b\|\.architecture\b" src` shows only parser or legacy-input code).
 
-### Phase 7: Data repo and CLI docs
+### Phase 7: Data repo and CLI docs — ✅ complete
+
+_Build notes: `guideline-mappings.yml` and `scripts/validate-data` needed no change (list-valued filters were already validated). `version.json` in the data repo was left alone: this is a docs-only data change, and a version bump would make every user's cache look outdated; its existing uncommitted `lastUpdated` edit is not part of this work. The CLI embeds the data README, so `src/embedded-data.ts` was regenerated (`AICGEN_DATA_DIR=../aicgen-data node scripts/embed-data.ts`; Bun is not installed here). Data repo commit is on its own `feat/multi-select-profile` branch._
 
 **Repo `aicgen-data`**
 - Modify `README.md` and `index.md`: document multi-select, the exclusive values, and that guideline mappings are matched by intersection; keep the counts accurate.

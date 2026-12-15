@@ -26,7 +26,8 @@
 - **⚡ Agentic Profiles** - Three progressive levels: `basic`, `standard`, and `full`
 - **🔁 SDLC Workflows** - `/spec`, `/research`, `/plan`, `/build`, `/check`, and `/ship`
 - **🧩 Codex SDLC Plugin** - Project-local `aicgen-sdlc` plugin with namespaced `/aicgen-*` skills
-- **🏗️ Architecture Aware** - Supports Microservices, Modular Monoliths, Hexagonal, and more
+- **🏗️ Architecture Aware** - Supports Microservices, Modular Monoliths, Hexagonal, and more, and several at once
+- **🌐 Polyglot Projects** - Select several languages, architectures, project types and datasources
 - **📦 Zero External Dependencies** - All guideline data is embedded in the binary
 
 ## 🚀 Quick Start
@@ -39,9 +40,26 @@ aicgen init
 
 The CLI will:
 1.  Detect your project language and structure
-2.  Guide you through assistant, architecture, and detail level selection
+2.  Guide you through language, project type, architecture, datasource, assistant and detail level selection (pick several languages or architectures when your project mixes them)
 3.  Let you customize which guidelines to include
 4.  Generate the appropriate config files (`.claude/`, `.github/`, `.agent/`, `.codex/`, `AGENTS.md`, and local plugin files)
+
+### Projects with several languages or architectures
+
+Language, project type, architecture and datasource are multi-select: tick every option that applies (space to tick, enter to confirm). The detected language is ticked for you. `other` and `none` mean "unspecified" and cannot be combined with other choices.
+
+To skip the prompts, pass the values as flags (comma-separated, repeated, or both):
+
+```bash
+aicgen init --language typescript,python --architecture hexagonal,event-driven --assistant claude-code
+```
+
+What changes with several values:
+
+- You get the guidelines of every selected language, architecture and datasource (each guideline appears once).
+- Language-specific rules load only for their own files (a Python rule does not load when you edit `.ts`); language-agnostic rules (code style, testing, error handling) load for every selected language's files.
+- Examples in guidelines are kept for every selected language and dropped for the others.
+- `AGENTS.md` lists each language's commands under its own heading and records the profile as `**Languages:** typescript, python` (and `**Architectures:**`, `**Types:**`, `**Datasources:**`). With one value the singular lines (`**Language:** rust`) are written as before, and files written by aicgen 2.0.0 are still read.
 
 ---
 
@@ -139,9 +157,9 @@ Profile levels control how much AICGEN generates:
 | `standard` | Instructions plus guided workflows, prompt files, and Codex SDLC skills |
 | `full` | Full agentic setup with skills, subagents, guardrail hooks, plugins, and MCP templates |
 
-Generated files follow a **context budget**: always-on files stay small (role, commands and an index of guideline names), and each guideline is its own file that loads only when it is relevant. `aicgen init` prints the always-on size and warns when a vendor limit is at risk. Guidelines are also **localized to your project's language**: examples written in other languages (and sections named after them) are dropped, so a Rust or Python project does not receive TypeScript snippets (roughly 40% fewer guideline tokens for non-TypeScript projects).
+Generated files follow a **context budget**: always-on files stay small (role, commands and an index of guideline names), and each guideline is its own file that loads only when it is relevant. `aicgen init` prints the always-on size and warns when a vendor limit is at risk. Guidelines are also **localized to your project's languages**: examples written in other languages (and sections named after them) are dropped, so a Rust or Python project does not receive TypeScript snippets (roughly 40% fewer guideline tokens for non-TypeScript projects).
 
-**Changing your profile is safe.** aicgen records what it generates in `.aicgen/manifest.json` (commit it). Re-running with a smaller profile, another language or architecture, or after a guideline is renamed removes the files the previous run created that the new one no longer produces, so stale rules and skills do not keep loading. Files you edited are kept and listed, and your own rules, skills and agents are never touched. `aicgen clear` removes the manifest with the rest. Upgrading from 1.x replaces the old 1.x outputs the same way.
+**Changing your profile is safe.** aicgen records what it generates in `.aicgen/manifest.json` (commit it). Re-running with a smaller profile, a different set of languages or architectures, or after a guideline is renamed removes the files the previous run created that the new one no longer produces, so stale rules and skills do not keep loading. Files you edited are kept and listed, and your own rules, skills and agents are never touched. `aicgen clear` removes the manifest with the rest. Upgrading from 1.x replaces the old 1.x outputs the same way.
 
 | Tier | Loaded | Contents |
 |------|--------|----------|

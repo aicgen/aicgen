@@ -181,3 +181,7 @@ Phases 1 to 6 are sequential in the CLI (they share the model and the generation
 ## Definition of done
 
 All acceptance criteria in the spec are met; the gate in Phase 9 passes; single-language behaviour is unchanged; legacy 2.0.0 projects keep working; the three repositories have matching branches ready for review.
+
+## Release
+
+Version 2.1.0 across `aicgen` (`package.json`, README, packaging, release notes), `aicgen-data` (`version.json`, README, embedded copy) and the website (`index.html`, `config/site-data.ts`, `package.json`). The site's "New in v1.2.0" and "new" labels were removed.

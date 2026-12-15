@@ -78,6 +78,17 @@ Equal peers is the chosen model for multiple languages: there is no primary lang
 - How the `full` level should behave when architectures mix `other` with named ones (the spec says `other` is exclusive).
 - Whether `datasource` filtering today uses `none` as "no database guidelines" and how that maps to the array form.
 
+## Implementation Notes
+
+Shipped as aicgen **2.1.0**. Where the build differs from the criteria above:
+
+- **Flags:** `-l/--language` and `--architecture` are new options on `configure` (alias `init`); they did not exist before.
+- **Persistence:** the profile is stored in the `AGENTS.md` profile block (singular labels for one value, plural for several), not in a config file or the manifest. 2.0.0 files are still read.
+- **Wizard:** `aicgen init` is an alias of `configure`, so `configureCommand` is the live path; `initCommand` was converted too. The "use detected language?" confirm was replaced by a pre-ticked language in the multi-select.
+- **Data repo:** `guideline-mappings.yml` and the Antigravity `.hbs` templates needed no change (the templates are not used by the CLI). Docs were updated and the data version moved to 2.1.0 with the release.
+- **Website:** the live site is the static `index.html`; the React components and `config/site-data.ts` were updated alongside it. The "New in v1.2.0" labels were removed.
+- **Not verified locally:** the compiled-binary QA matrix (`scripts/qa/matrix.py`), which was updated for the multi-select wizard and gained a multi-value run, because Bun is not installed in the build environment.
+
 ## Research Findings
 
 ### Internal findings

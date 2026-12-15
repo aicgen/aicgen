@@ -5,19 +5,19 @@ describe('Configure Command Logic', () => {
     it('should have all required fields in profile', () => {
       const profile: ProfileSelection = {
         assistant: 'claude-code',
-        language: 'typescript',
+        languages: ['typescript'],
         level: 'standard',
-        architecture: 'microservices',
-        projectType: 'api',
+        architectures: ['microservices'],
+        projectTypes: ['api'],
         projectName: 'test-project',
-        datasource: 'sql'
+        datasources: ['sql']
       };
 
       expect(profile.assistant).toBeDefined();
-      expect(profile.language).toBeDefined();
+      expect(profile.languages).toBeDefined();
       expect(profile.level).toBeDefined();
-      expect(profile.architecture).toBeDefined();
-      expect(profile.datasource).toBeDefined();
+      expect(profile.architectures).toBeDefined();
+      expect(profile.datasources).toBeDefined();
     });
 
     it('should accept valid assistant values', () => {
@@ -33,8 +33,8 @@ describe('Configure Command Logic', () => {
       const validLanguages = ['typescript', 'python', 'go', 'rust', 'java'];
 
       validLanguages.forEach(language => {
-        const profile: Partial<ProfileSelection> = { language: language as any };
-        expect(profile.language).toBe(language);
+        const profile: Partial<ProfileSelection> = { languages: [language as any] };
+        expect(profile.languages).toEqual([language]);
       });
     });
 
@@ -93,8 +93,8 @@ describe('Configure Command Logic', () => {
       const datasources = ['sql', 'nosql', 'graph', 'none'];
 
       datasources.forEach(ds => {
-        const profile: Partial<ProfileSelection> = { datasource: ds as any };
-        expect(profile.datasource).toBe(ds);
+        const profile: Partial<ProfileSelection> = { datasources: [ds as any] };
+        expect(profile.datasources).toEqual([ds]);
       });
     });
 
@@ -102,8 +102,8 @@ describe('Configure Command Logic', () => {
       const architectures = ['microservices', 'modular-monolith', 'serverless', 'layered'];
 
       architectures.forEach(arch => {
-        const profile: Partial<ProfileSelection> = { architecture: arch as any };
-        expect(profile.architecture).toBe(arch);
+        const profile: Partial<ProfileSelection> = { architectures: [arch as any] };
+        expect(profile.architectures).toEqual([arch]);
       });
     });
 
@@ -111,8 +111,8 @@ describe('Configure Command Logic', () => {
       const projectTypes = ['api', 'web', 'cli', 'library'];
 
       projectTypes.forEach(type => {
-        const profile: Partial<ProfileSelection> = { projectType: type as any };
-        expect(profile.projectType).toBe(type);
+        const profile: Partial<ProfileSelection> = { projectTypes: [type as any] };
+        expect(profile.projectTypes).toEqual([type]);
       });
     });
   });
@@ -131,11 +131,11 @@ describe('Configure Command Logic', () => {
 
     it('should not include assistant in AI recommendations', () => {
       const aiRecommendations = {
-        language: 'typescript',
-        architecture: 'microservices',
-        datasource: 'sql',
+        languages: ['typescript'],
+        architectures: ['microservices'],
+        datasources: ['sql'],
         level: 'full',
-        projectType: 'api'
+        projectTypes: ['api']
       };
 
       // Assistant should not be part of AI recommendations
@@ -185,11 +185,11 @@ describe('Configure Command Logic', () => {
     it('should fallback to prompt if assistant not set', () => {
       // Profile after AI suggestions (no assistant set)
       const profileAfterAI = {
-        language: 'typescript',
-        architecture: 'microservices',
-        datasource: 'sql',
+        languages: ['typescript'],
+        architectures: ['microservices'],
+        datasources: ['sql'],
         level: 'full',
-        projectType: 'api',
+        projectTypes: ['api'],
         projectName: 'test'
       };
 
@@ -203,22 +203,22 @@ describe('Configure Command Logic', () => {
     it('should require all mandatory fields', () => {
       const mandatoryFields = [
         'assistant',
-        'language',
+        'languages',
         'level',
-        'architecture',
-        'projectType',
+        'architectures',
+        'projectTypes',
         'projectName',
-        'datasource'
+        'datasources'
       ];
 
       const profile: ProfileSelection = {
         assistant: 'claude-code',
-        language: 'typescript',
+        languages: ['typescript'],
         level: 'standard',
-        architecture: 'microservices',
-        projectType: 'api',
+        architectures: ['microservices'],
+        projectTypes: ['api'],
         projectName: 'test',
-        datasource: 'sql'
+        datasources: ['sql']
       };
 
       mandatoryFields.forEach(field => {
@@ -228,23 +228,23 @@ describe('Configure Command Logic', () => {
 
     it('should build profile from AI recommendations', () => {
       const recommendations = {
-        language: 'python',
+        languages: ['python'],
         level: 'full',
-        architecture: 'microservices',
-        datasource: 'sql'
+        architectures: ['microservices'],
+        datasources: ['sql']
       };
 
       const profile: ProfileSelection = {
         assistant: 'claude-code',
-        projectType: 'api',
+        projectTypes: ['api'],
         projectName: 'test-project',
         ...recommendations
       };
 
-      expect(profile.language).toBe('python');
+      expect(profile.languages).toEqual(['python']);
       expect(profile.level).toBe('full');
-      expect(profile.architecture).toBe('microservices');
-      expect(profile.datasource).toBe('sql');
+      expect(profile.architectures).toEqual(['microservices']);
+      expect(profile.datasources).toEqual(['sql']);
     });
 
     it('should not hardcode assistant from analysis provider', () => {
@@ -253,7 +253,7 @@ describe('Configure Command Logic', () => {
 
       // Profile should not automatically use analysis provider as assistant
       const profile = {
-        language: 'typescript',
+        languages: ['typescript'],
         level: 'full'
         // assistant should be asked separately
       };

@@ -1,4 +1,5 @@
 import {
+  dropExclusive,
   formatList,
   InvalidSelectionError,
   normalizeList,
@@ -178,5 +179,19 @@ describe('parseProfileBlock', () => {
 
   it('returns nothing for text without a profile block', () => {
     expect(parseProfileBlock('# Notes\n\nNothing here.\n')).toEqual({});
+  });
+});
+
+describe('dropExclusive', () => {
+  it('removes the exclusive value when real values are present', () => {
+    expect(dropExclusive('architectures', ['other', 'layered'])).toEqual(['layered']);
+  });
+
+  it('keeps the exclusive value when it is the only one', () => {
+    expect(dropExclusive('datasources', ['none'])).toEqual(['none']);
+  });
+
+  it('removes duplicates', () => {
+    expect(dropExclusive('languages', ['python', 'python'])).toEqual(['python']);
   });
 });

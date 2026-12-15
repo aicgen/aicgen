@@ -1,30 +1,16 @@
 import { AnalysisContext } from '../project-analyzer';
-import { Language, ProjectType } from '../../models/project';
 import { AIProviderId, AIProviderLike, normalizeAIProvider } from '../../models/ai-provider.js';
-import { InstructionLevel, ArchitectureType, DatasourceType } from '../../models/profile';
 import { LANGUAGES, PROJECT_TYPES, ARCHITECTURES, DATASOURCES } from '../../constants';
 import { retry } from '../shared/resilience';
 import { withAbortTimeout } from '../shared/resilience/timeout';
 import { AnalysisValidator } from './validation/analysis-validator';
+import { AnalysisResult } from './analysis-result';
 import { createLogger } from '../shared/logging/logger';
 import { ProviderFactory } from './providers';
 import { AIProvider } from './providers/base-provider';
 import { AIProviderError, InvalidCredentialsError } from '../shared/errors';
 
-export interface AnalysisResult {
-  architecture: {
-    pattern: ArchitectureType;
-    confidence: number;
-  };
-  projectType: ProjectType;
-  language: Language;
-  datasource: DatasourceType;
-  level: InstructionLevel;
-  backendStyle?: string;
-  frontendStyle?: string;
-  testingMaturity: 'low' | 'medium' | 'high';
-  reasoning: string;
-}
+export type { AnalysisResult };
 
 export interface AIAnalysisConfig {
   timeoutMs?: number;
@@ -103,8 +89,8 @@ export class AIAnalysisService {
         correlationId,
         provider: providerId,
         duration,
-        architecture: result.architecture.pattern,
-        language: result.language
+        architectures: result.architectures.map(architecture => architecture.pattern),
+        languages: result.languages
       });
 
       return result;
@@ -173,23 +159,27 @@ ${samples.slice(0, 3).map(s => `=== ${s.path} ===\n${s.content.substring(0, 1000
 Return ONLY valid JSON with these EXACT fields:
 
 {
-  "language": "<one of: ${LANGUAGES.map(l => l.value).join(', ')}>",
-  "projectType": "<one of: ${PROJECT_TYPES.map(p => p.value).join(', ')}>",
-  "architecture": {
-    "pattern": "<one of: ${ARCHITECTURES.map(a => a.value).join(', ')}>",
-    "confidence": <number between 0.0-1.0>
-  },
-  "datasource": "<one of: ${DATASOURCES.map(d => d.value).join(', ')}>",
+  "languages": ["<one or more of: ${LANGUAGES.map(l => l.value).join(', ')}>"],
+  "projectTypes": ["<one or more of: ${PROJECT_TYPES.map(p => p.value).join(', ')}>"],
+  "architectures": [
+    {
+      "pattern": "<one of: ${ARCHITECTURES.map(a => a.value).join(', ')}>",
+      "confidence": <number between 0.0-1.0>
+    }
+  ],
+  "datasources": ["<one or more of: ${DATASOURCES.map(d => d.value).join(', ')}>"],
   "level": "<one of: basic, standard, full>",
   "testingMaturity": "<one of: low, medium, high>",
   "reasoning": "<brief 1-2 sentence explanation>"
 }
 
 IMPORTANT:
-- Use architectureHints to determine architecture.pattern
-- Use databaseHints to determine datasource (sql if hasSql=true, nosql if hasNoSql=true, none if both false)
+- List every language that has significant source code in the project, not only the main one; the detected language above is a starting point
+- List more than one architecture only when the project clearly combines them (for example hexagonal services that also use event-driven messaging); use "other" only when no pattern fits
+- Use architectureHints to determine the architectures, each with its own confidence
+- Use databaseHints to determine datasources (sql if hasSql=true, nosql if hasNoSql=true, both when both are true, "none" if both false)
 - Use testingHints to determine testingMaturity (low: <5 tests, medium: 5-20 tests, high: >20 tests)
-- Use projectTypeHints to determine projectType
+- Use projectTypeHints to determine projectTypes (a project can be, for example, both an api and a cli)
 - Choose level based on project complexity (basic: simple scripts, standard: typical apps, full: large, complex, or highly agentic systems)
 - Set confidence high (>0.8) if hints are strong, medium (0.5-0.8) if unclear, low (<0.5) if guessing
 - Return ONLY the JSON object, no markdown, no explanations outside the JSON`;

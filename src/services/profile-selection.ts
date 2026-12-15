@@ -10,6 +10,9 @@ import { AIAssistant, Language, ProjectType } from '../models/project';
 
 export type SelectionDimension = 'languages' | 'architectures' | 'projectTypes' | 'datasources';
 
+/** The value type of one selection dimension. */
+export type SelectionValue<D extends SelectionDimension> = DimensionValues[D];
+
 interface DimensionValues {
   languages: Language;
   architectures: ArchitectureType;
@@ -85,6 +88,20 @@ export function normalizeList<D extends SelectionDimension>(
   const unique = [...new Set(values)];
   const { exclusive } = DIMENSIONS[dimension];
   return unique.includes(exclusive as DimensionValues[D]) ? [exclusive as DimensionValues[D]] : unique;
+}
+
+/**
+ * For answers that come from a model rather than a person: when real values are present the
+ * "unspecified" value (`other`, `unknown`, `none`) is dropped instead of replacing them.
+ */
+export function dropExclusive<D extends SelectionDimension>(
+  dimension: D,
+  values: readonly DimensionValues[D][]
+): DimensionValues[D][] {
+  const { exclusive } = DIMENSIONS[dimension];
+  const unique = [...new Set(values)];
+  const specific = unique.filter(value => value !== exclusive);
+  return specific.length > 0 ? specific : unique;
 }
 
 /**
@@ -226,17 +243,4 @@ export function parseProfileBlock(content: string): ParsedProfile {
   }
 
   return parsed;
-}
-
-/**
- * First value of a list.
- * @deprecated Transitional helper for code that still handles a single value; each use is
- * replaced when its area becomes multi-value, and the helper is removed at the end.
- */
-export function firstValue<T>(values: readonly T[]): T {
-  const [first] = values;
-  if (first === undefined) {
-    throw new InvalidSelectionError('Selection list is empty');
-  }
-  return first;
 }

@@ -105,7 +105,9 @@ _Build notes: the parser is `parseProfileBlock` in `profile-selection.ts`; `load
 - Profile change: going from `['typescript']` to `['typescript','python']`, then back, removes the Python-only files and keeps user-edited files (existing stale-file behaviour).
 - Gate passes.
 
-### Phase 6: Wizards, flags, AI analysis
+### Phase 6: Wizards, flags, AI analysis — ✅ complete
+
+_Build notes: `aicgen init` is an alias of `configure` (`src/index.ts`), so `configureCommand` is the live path; `initCommand` in `init.ts` is not wired to the CLI but was converted too and shares the prompts in `src/commands/profile-prompts.ts`. Flags are `-l/--language` and `--architecture` (repeatable, comma-separated) on `configure`/`init`. The Back choice in checkbox steps is a leading `← Back` choice that is only valid on its own. The AI result type moved to `src/services/ai-analysis/analysis-result.ts`; the old parallel `ai-analysis-service.ts` is untouched (unused)._
 
 **Files**
 - Modify `src/commands/init.ts`: the language, project-type, architecture and datasource steps use `checkbox` with `required: true` and a `validate` for exclusive values; detected language(s) pre-checked; Back navigation preserved (a `__BACK__` entry cannot be a checkbox choice, so use a confirm "Go back?" step or a leading separator note and a key hint; decide during build and keep the existing UX where possible); summary and metrics steps print joined values; `InitOptions` gets `language` and `architecture` as parsed lists; quick-fail with the valid values on bad input.

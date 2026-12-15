@@ -22,12 +22,12 @@ export interface WizardState {
   hasExistingConfig?: boolean;
 
   // User selections
-  language?: Language;
-  projectType?: ProjectType;
+  languages?: Language[];
+  projectTypes?: ProjectType[];
   assistant?: AIAssistant;
   setupType?: 'quick' | 'custom';
-  architecture?: ArchitectureType;
-  datasource?: DatasourceType;
+  architectures?: ArchitectureType[];
+  datasources?: DatasourceType[];
   level?: InstructionLevel;
   selectedGuidelineIds?: string[];
 }
@@ -105,12 +105,12 @@ export class WizardStateManager {
 
   isComplete(): boolean {
     return this.state.currentStep === 'summary' &&
-           !!this.state.language &&
-           !!this.state.projectType &&
+           !!this.state.languages?.length &&
+           !!this.state.projectTypes?.length &&
            !!this.state.assistant &&
            !!this.state.setupType &&
-           !!this.state.architecture &&
-           !!this.state.datasource &&
+           !!this.state.architectures?.length &&
+           !!this.state.datasources?.length &&
            !!this.state.level;
   }
 }

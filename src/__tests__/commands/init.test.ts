@@ -150,10 +150,10 @@ describe('Init Command', () => {
     it('should not set assistant from AI analysis provider', () => {
       // Simulate AI suggestions that don't include assistant
       const aiSuggestions = {
-        language: 'typescript',
-        projectType: 'api',
-        architecture: 'microservices',
-        datasource: 'sql',
+        languages: ['typescript'],
+        projectTypes: ['api'],
+        architectures: ['microservices'],
+        datasources: ['sql'],
         level: 'standard'
         // Note: no assistant field
       };
@@ -192,10 +192,10 @@ describe('Init Command', () => {
 
     it('should require assistant selection before generation', () => {
       const incompleteProfile = {
-        language: 'typescript',
-        projectType: 'api',
-        architecture: 'microservices',
-        datasource: 'sql',
+        languages: ['typescript'],
+        projectTypes: ['api'],
+        architectures: ['microservices'],
+        datasources: ['sql'],
         level: 'standard'
         // Missing: assistant
       };
@@ -221,50 +221,50 @@ describe('Init Command', () => {
     it('should build complete profile from selections', () => {
       const profile: ProfileSelection = {
         assistant: 'claude-code',
-        language: 'typescript',
+        languages: ['typescript'],
         level: 'standard',
-        architecture: 'microservices',
-        projectType: 'api',
+        architectures: ['microservices'],
+        projectTypes: ['api'],
         projectName: 'test-project',
-        datasource: 'sql'
+        datasources: ['sql']
       };
 
       expect(profile.assistant).toBe('claude-code');
-      expect(profile.language).toBe('typescript');
+      expect(profile.languages).toEqual(['typescript']);
       expect(profile.level).toBe('standard');
-      expect(profile.architecture).toBe('microservices');
-      expect(profile.datasource).toBe('sql');
+      expect(profile.architectures).toEqual(['microservices']);
+      expect(profile.datasources).toEqual(['sql']);
     });
 
     it('should use AI recommendations when available', () => {
       const aiRecommendations = {
-        language: 'typescript',
+        languages: ['typescript'],
         level: 'full',
-        architecture: 'microservices',
-        datasource: 'sql'
+        architectures: ['microservices'],
+        datasources: ['sql']
       };
 
       const profile: ProfileSelection = {
         assistant: 'claude-code',
-        projectType: 'api',
+        projectTypes: ['api'],
         projectName: 'test',
         ...aiRecommendations
       };
 
-      expect(profile.language).toBe(aiRecommendations.language);
+      expect(profile.languages).toBe(aiRecommendations.languages);
       expect(profile.level).toBe(aiRecommendations.level);
-      expect(profile.architecture).toBe(aiRecommendations.architecture);
-      expect(profile.datasource).toBe(aiRecommendations.datasource);
+      expect(profile.architectures).toBe(aiRecommendations.architectures);
+      expect(profile.datasources).toBe(aiRecommendations.datasources);
     });
 
     it('should not include assistant in AI recommendations', () => {
       // AI recommendations should NOT include assistant field
       const aiRecommendations = {
-        language: 'typescript',
+        languages: ['typescript'],
         level: 'full',
-        architecture: 'microservices',
-        datasource: 'sql',
-        projectType: 'api'
+        architectures: ['microservices'],
+        datasources: ['sql'],
+        projectTypes: ['api']
       };
 
       // Assistant should be selected separately, not from AI
@@ -285,12 +285,12 @@ describe('Init Command', () => {
       const error = new Error('AI analysis failed');
       const fallbackProfile: ProfileSelection = {
         assistant: 'claude-code',
-        language: 'typescript',
+        languages: ['typescript'],
         level: 'standard',
-        architecture: 'microservices',
-        projectType: 'api',
+        architectures: ['microservices'],
+        projectTypes: ['api'],
         projectName: 'test',
-        datasource: 'sql'
+        datasources: ['sql']
       };
 
       expect(error).toBeDefined();

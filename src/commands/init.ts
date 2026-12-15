@@ -3,7 +3,9 @@ import ora from 'ora';
 import chalk from 'chalk';
 import { ConfigGenerator } from '../services/config-generator';
 import { ProfileSelection, InstructionLevel, ArchitectureType, DatasourceType, normalizeInstructionLevel } from '../models/profile';
-import { AIAssistant, Language, ProjectType } from '../models/project';
+import { normalizeSelection, parseList } from '../services/profile-selection';
+import { promptArchitectures, promptDatasources, promptLanguages, promptProjectTypes } from './profile-prompts';
+import { AIAssistant, Language } from '../models/project';
 import { GuidelineLoader } from '../services/guideline-loader';
 import { showBanner, showInstructions } from '../utils/banner';
 import { WizardStateManager, BACK_VALUE, addBackOption } from '../utils/wizard-state';
@@ -19,13 +21,14 @@ import { AIProviderId, getAIProviderDisplayName } from '../models/ai-provider.js
 interface InitOptions {
   assistant?: string;
   level?: string;
-  architecture?: string;
+  /** `--language` values; each entry may itself be comma-separated. */
+  language?: string[];
+  /** `--architecture` values; each entry may itself be comma-separated. */
+  architecture?: string[];
   force?: boolean;
   dryRun?: boolean;
   analyze?: boolean;
 }
-
-import { LANGUAGES, PROJECT_TYPES, ARCHITECTURES, DATASOURCES } from '../constants';
 
 export async function initCommand(options: InitOptions) {
   showBanner();
@@ -146,10 +149,10 @@ export async function initCommand(options: InitOptions) {
             spinner.succeed('Analysis complete');
 
             console.log('\n' + createSummaryBox('🤖 AI Suggestions', [
-                { label: 'Language', value: suggestions.language },
-                { label: 'Architecture', value: `${suggestions.architecture.pattern} (${Math.round(suggestions.architecture.confidence * 100)}%)` },
-                { label: 'Project Type', value: suggestions.projectType },
-                { label: 'Datasource', value: suggestions.datasource },
+                { label: 'Languages', value: suggestions.languages.join(', ') },
+                { label: 'Architectures', value: suggestions.architectures.map(architecture => `${architecture.pattern} (${Math.round(architecture.confidence * 100)}%)`).join(', ') },
+                { label: 'Project Types', value: suggestions.projectTypes.join(', ') },
+                { label: 'Datasources', value: suggestions.datasources.join(', ') },
                 { label: 'Instruction Level', value: suggestions.level },
                 { label: 'Testing Maturity', value: suggestions.testingMaturity },
                 { label: 'Reasoning', value: suggestions.reasoning }
@@ -158,10 +161,10 @@ export async function initCommand(options: InitOptions) {
             const useSuggestions = await confirm({ message: 'Apply AI suggestions?', default: true });
             if (useSuggestions) {
                 wizard.updateState({
-                    language: suggestions.language,
-                    projectType: suggestions.projectType,
-                    architecture: suggestions.architecture.pattern,
-                    datasource: suggestions.datasource,
+                    languages: suggestions.languages,
+                    projectTypes: suggestions.projectTypes,
+                    architectures: suggestions.architectures.map(architecture => architecture.pattern),
+                    datasources: suggestions.datasources,
                     level: suggestions.level
                     // Don't set assistant here - let wizard ask for target coding assistant
                 });
@@ -201,7 +204,7 @@ export async function initCommand(options: InitOptions) {
 
       switch (state.currentStep) {
         case 'language':
-          await handleLanguageStep(wizard, detected.language);
+          await handleLanguageStep(wizard, options, detected.language);
           break;
 
         case 'projectType':
@@ -279,15 +282,15 @@ export async function initCommand(options: InitOptions) {
 
     // Generate configuration
     const state = wizard.getState();
-    const selection: ProfileSelection = {
+    const selection: ProfileSelection = normalizeSelection({
       assistant: state.assistant!,
-      languages: [state.language!],
+      languages: state.languages,
       level: state.level!,
-      architectures: [state.architecture!],
-      projectTypes: [state.projectType!],
+      architectures: state.architectures,
+      projectTypes: state.projectTypes,
       projectName: detected.name,
-      datasources: [state.datasource!]
-    };
+      datasources: state.datasources
+    });
 
     // Check if config for THIS assistant already exists
     if (!options.force) {
@@ -385,58 +388,28 @@ export async function initCommand(options: InitOptions) {
   }
 }
 
-async function handleLanguageStep(wizard: WizardStateManager, detectedLanguage?: Language): Promise<void> {
-  let language: Language;
+async function handleLanguageStep(wizard: WizardStateManager, options: InitOptions, detectedLanguage?: Language): Promise<void> {
+  if (wizard.getState().languages?.length) return;
 
-  if (wizard.getState().language) return;
-
-  if (detectedLanguage && detectedLanguage !== 'unknown') {
-    const useDetected = await confirm({
-      message: `Use detected language: ${chalk.cyan(detectedLanguage)}?`,
-      default: true
-    });
-
-    if (useDetected) {
-      language = detectedLanguage;
-    } else {
-      language = await select({
-        message: 'Select language:',
-        choices: LANGUAGES.map(l => ({ value: l.value, name: l.name }))
-      }) as Language;
-    }
-  } else {
-    language = await select({
-      message: 'Select language:',
-      choices: LANGUAGES.map(l => ({ value: l.value, name: l.name }))
-    }) as Language;
+  if (options.language?.length) {
+    wizard.updateState({ languages: parseList('languages', options.language) });
+    return;
   }
 
-  wizard.updateState({ language });
+  const detected = detectedLanguage && detectedLanguage !== 'unknown' ? [detectedLanguage] : [];
+  const languages = await promptLanguages(detected) as Language[];
+  wizard.updateState({ languages });
 }
 
 async function handleProjectTypeStep(wizard: WizardStateManager): Promise<string> {
   const state = wizard.getState();
-  if (state.projectType) return state.projectType;
+  if (state.projectTypes?.length) return state.projectTypes.join(',');
 
-  const choices = addBackOption(
-    PROJECT_TYPES.map(pt => ({
-      value: pt.value,
-      name: pt.name,
-      description: pt.description
-    })),
-    wizard.canGoBack()
-  );
+  const projectTypes = await promptProjectTypes(wizard.canGoBack());
+  if (projectTypes === BACK_VALUE) return BACK_VALUE;
 
-  const projectType = await select({
-    message: 'What type of project is this?',
-    choices
-  }) as ProjectType | typeof BACK_VALUE;
-
-  if (projectType !== BACK_VALUE) {
-    wizard.updateState({ projectType: projectType as ProjectType });
-  }
-
-  return projectType;
+  wizard.updateState({ projectTypes });
+  return projectTypes.join(',');
 }
 
 async function handleAssistantStep(wizard: WizardStateManager, options: InitOptions): Promise<string> {
@@ -497,59 +470,30 @@ async function handleSetupTypeStep(wizard: WizardStateManager): Promise<string> 
 
 async function handleArchitectureStep(wizard: WizardStateManager, options: InitOptions): Promise<string> {
   const state = wizard.getState();
-  if (state.architecture) return state.architecture;
+  if (state.architectures?.length) return state.architectures.join(',');
 
-  if (options.architecture) {
-    wizard.updateState({ architecture: options.architecture as ArchitectureType });
-    return options.architecture;
+  if (options.architecture?.length) {
+    const architectures = parseList('architectures', options.architecture);
+    wizard.updateState({ architectures });
+    return architectures.join(',');
   }
 
-  const choices = addBackOption(
-    ARCHITECTURES.map(a => ({
-      value: a.value,
-      name: a.name,
-      description: a.description
-    })),
-    wizard.canGoBack()
-  );
+  const architectures = await promptArchitectures(wizard.canGoBack());
+  if (architectures === BACK_VALUE) return BACK_VALUE;
 
-  const architecture = await select({
-    message: 'Architecture pattern?',
-    choices,
-    default: 'modular-monolith'
-  }) as ArchitectureType | typeof BACK_VALUE;
-
-  if (architecture !== BACK_VALUE) {
-    wizard.updateState({ architecture: architecture as ArchitectureType });
-  }
-
-  return architecture;
+  wizard.updateState({ architectures });
+  return architectures.join(',');
 }
 
 async function handleDatasourceStep(wizard: WizardStateManager): Promise<string> {
   const state = wizard.getState();
-  if (state.datasource) return state.datasource;
+  if (state.datasources?.length) return state.datasources.join(',');
 
-  const choices = addBackOption(
-    DATASOURCES.map(d => ({
-      value: d.value,
-      name: d.name,
-      description: d.description
-    })),
-    wizard.canGoBack()
-  );
+  const datasources = await promptDatasources(wizard.canGoBack());
+  if (datasources === BACK_VALUE) return BACK_VALUE;
 
-  const datasource = await select({
-    message: 'Data storage?',
-    choices,
-    default: 'sql'
-  }) as DatasourceType | typeof BACK_VALUE;
-
-  if (datasource !== BACK_VALUE) {
-    wizard.updateState({ datasource: datasource as DatasourceType });
-  }
-
-  return datasource;
+  wizard.updateState({ datasources });
+  return datasources.join(',');
 }
 
 async function handleLevelStep(wizard: WizardStateManager, options: InitOptions): Promise<string> {
@@ -562,9 +506,9 @@ async function handleLevelStep(wizard: WizardStateManager, options: InitOptions)
   }
 
   const levelsWithMetrics = await getLevelsWithMetrics(
-    [state.language!],
-    [state.architecture!],
-    state.datasource ? [state.datasource] : undefined
+    state.languages!,
+    state.architectures!,
+    state.datasources
   );
 
   const choices = addBackOption(
@@ -593,11 +537,11 @@ async function handleGuidelinesStep(wizard: WizardStateManager): Promise<string>
   const state = wizard.getState();
 
   const selectedIds = await selectGuidelines(
-    [state.language!],
+    state.languages!,
     state.level!,
-    [state.architecture!],
+    state.architectures!,
     wizard.canGoBack(),
-    state.datasource ? [state.datasource] : undefined
+    state.datasources
   );
 
   if (selectedIds === BACK_VALUE) {
@@ -613,20 +557,20 @@ async function handleSummaryStep(wizard: WizardStateManager): Promise<boolean | 
   const loader = await GuidelineLoader.create();
 
   const guidelineIds = state.selectedGuidelineIds || loader.getGuidelinesForProfile(
-    [state.language!],
+    state.languages!,
     state.level!,
-    [state.architecture!],
-    state.datasource ? [state.datasource] : undefined
+    state.architectures!,
+    state.datasources
   );
 
   const metrics = loader.getMetrics(guidelineIds, state.level!);
 
   console.log('\n' + createSummaryBox('📋 Configuration Summary', [
     { label: 'Assistant', value: state.assistant! },
-    { label: 'Language', value: state.language! },
-    { label: 'Project Type', value: state.projectType! },
-    { label: 'Architecture', value: state.architecture! },
-    { label: 'Data Storage', value: state.datasource! },
+    { label: 'Languages', value: state.languages!.join(', ') },
+    { label: 'Project Types', value: state.projectTypes!.join(', ') },
+    { label: 'Architectures', value: state.architectures!.join(', ') },
+    { label: 'Data Storage', value: state.datasources!.join(', ') },
     { label: 'Level', value: state.level! },
     { label: 'Setup Type', value: state.setupType || 'standard' }
   ]));

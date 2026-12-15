@@ -31,9 +31,9 @@ interface CheckboxChoice {
  * exactly what is already installed.
  */
 export function buildAddableTree(loader: GuidelineLoader, config: ProfileSelection): CategoryNode[] {
-  const installed = new Set(loader.getGuidelinesForProfile(firstValue(config.languages), config.level, firstValue(config.architectures), firstValue(config.datasources)));
+  const installed = new Set(loader.getGuidelinesForProfile(config.languages, config.level, config.architectures, config.datasources));
 
-  return loader.getCategoryTree(firstValue(config.languages), 'full', firstValue(config.architectures), firstValue(config.datasources))
+  return loader.getCategoryTree(config.languages, 'full', config.architectures, config.datasources)
     .map(category => {
       const guidelines = category.guidelines.filter(guideline => !installed.has(guideline.id));
       return { ...category, guidelines, count: guidelines.length };
@@ -345,10 +345,10 @@ async function regenerateConfig(
 ): Promise<void> {
   // Get existing guidelines + new ones
   const existingIds = loader.getGuidelinesForProfile(
-    firstValue(existingConfig.languages),
+    existingConfig.languages,
     existingConfig.level,
-    firstValue(existingConfig.architectures),
-    firstValue(existingConfig.datasources)
+    existingConfig.architectures,
+    existingConfig.datasources
   );
 
   const allIds = [...new Set([...existingIds, ...additionalIds])];

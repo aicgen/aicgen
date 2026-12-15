@@ -9,7 +9,6 @@ import { DetectedProject, Language } from '../models/project';
 import { ProfileSelection } from '../models/profile';
 import { CONFIG } from '../config.js';
 import { getAssistantConfigPaths, listAssistantDefinitions } from './assistant-registry.js';
-import { firstValue } from './profile-selection.js';
 
 export interface GenerationOptions {
   projectPath: string;
@@ -67,14 +66,14 @@ export class ConfigGenerator {
 
     try {
       const guidelineIds = options.customGuidelineIds || this.guidelineLoader.getGuidelinesForProfile(
-        firstValue(options.selection.languages),
+        options.selection.languages,
         options.selection.level,
-        firstValue(options.selection.architectures),
-        firstValue(options.selection.datasources)
+        options.selection.architectures,
+        options.selection.datasources
       );
 
       if (guidelineIds.length === 0) {
-        throw new Error(`No guidelines found for profile: ${firstValue(options.selection.languages)}-${options.selection.level}-${firstValue(options.selection.architectures)}`);
+        throw new Error(`No guidelines found for profile: ${options.selection.languages.join('+')}-${options.selection.level}-${options.selection.architectures.join('+')}`);
       }
 
       const files = await this.fileWriter.generateFiles(

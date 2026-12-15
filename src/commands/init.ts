@@ -562,9 +562,9 @@ async function handleLevelStep(wizard: WizardStateManager, options: InitOptions)
   }
 
   const levelsWithMetrics = await getLevelsWithMetrics(
-    state.language!,
-    state.architecture!,
-    state.datasource
+    [state.language!],
+    [state.architecture!],
+    state.datasource ? [state.datasource] : undefined
   );
 
   const choices = addBackOption(
@@ -593,11 +593,11 @@ async function handleGuidelinesStep(wizard: WizardStateManager): Promise<string>
   const state = wizard.getState();
 
   const selectedIds = await selectGuidelines(
-    state.language!,
+    [state.language!],
     state.level!,
-    state.architecture!,
+    [state.architecture!],
     wizard.canGoBack(),
-    state.datasource
+    state.datasource ? [state.datasource] : undefined
   );
 
   if (selectedIds === BACK_VALUE) {
@@ -613,10 +613,10 @@ async function handleSummaryStep(wizard: WizardStateManager): Promise<boolean | 
   const loader = await GuidelineLoader.create();
 
   const guidelineIds = state.selectedGuidelineIds || loader.getGuidelinesForProfile(
-    state.language!,
+    [state.language!],
     state.level!,
-    state.architecture!,
-    state.datasource
+    [state.architecture!],
+    state.datasource ? [state.datasource] : undefined
   );
 
   const metrics = loader.getMetrics(guidelineIds, state.level!);
@@ -671,12 +671,12 @@ async function handleSummaryStep(wizard: WizardStateManager): Promise<boolean | 
   }
 }
 
-async function getLevelsWithMetrics(language: Language, architecture: ArchitectureType, datasource?: DatasourceType): Promise<{ value: InstructionLevel; name: string; description: string }[]> {
+async function getLevelsWithMetrics(languages: readonly Language[], architectures: readonly ArchitectureType[], datasources?: readonly DatasourceType[]): Promise<{ value: InstructionLevel; name: string; description: string }[]> {
   const loader = await GuidelineLoader.create();
   const levels: InstructionLevel[] = ['basic', 'standard', 'full'];
 
   return levels.map(level => {
-    const guidelineIds = loader.getGuidelinesForProfile(language, level, architecture, datasource);
+    const guidelineIds = loader.getGuidelinesForProfile(languages, level, architectures, datasources);
     const metrics = loader.getMetrics(guidelineIds, level);
 
     const descriptions: Record<InstructionLevel, string> = {

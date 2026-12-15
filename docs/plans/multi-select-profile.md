@@ -47,7 +47,7 @@ _Build notes: `WizardState` stays single-valued until Phase 6 (the wizard builds
 - Unit tests: single value becomes a one-element list; duplicates removed; `other`, `unknown`, `none` exclusive; empty list rejected with a message listing valid values; `parseList` handles spaces and case; `formatList` output.
 - Typecheck is expected to fail at the call sites that still use the singular fields. Fix them in the phases below. To keep this phase green, land it together with Phase 2's signature changes, or keep deprecated singular getters until Phase 6 (preferred: a temporary compatibility shim removed in Phase 6).
 
-### Phase 2: Guideline loader
+### Phase 2: Guideline loader — ✅ complete
 
 **Files**
 - Modify `src/services/guideline-loader.ts`: `getGuidelinesForProfile`, `getGuidelinesByCategory`, `getCategoryTree`, `assembleProfile` take arrays. A guideline matches when its `languages`, `architectures` and `datasources` lists intersect the selection (or are absent). `full` with `['other']` keeps every architecture. `none` drops the Database category. Results keep the mapping order and have no duplicates.

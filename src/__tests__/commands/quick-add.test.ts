@@ -20,7 +20,7 @@ describe('quick-add candidates', () => {
     new Set(buildAddableTree(loader, config(level)).flatMap(category => category.guidelines.map(g => g.id)));
 
   it('offers guidelines the basic profile does not include, not what is already installed', () => {
-    const installed = loader.getGuidelinesForProfile('rust', 'basic', 'layered', 'sql');
+    const installed = loader.getGuidelinesForProfile(['rust'], 'basic', ['layered'], ['sql']);
     const offered = ids('basic');
 
     expect(offered.size).toBeGreaterThan(20);
@@ -30,7 +30,7 @@ describe('quick-add candidates', () => {
 
   it('offers fewer guidelines as the profile grows and never lists installed ones', () => {
     expect(ids('standard').size).toBeLessThan(ids('basic').size);
-    const installed = loader.getGuidelinesForProfile('rust', 'full', 'layered', 'sql');
+    const installed = loader.getGuidelinesForProfile(['rust'], 'full', ['layered'], ['sql']);
     for (const id of installed) expect(ids('full').has(id)).toBe(false);
   });
 

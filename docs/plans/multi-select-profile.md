@@ -140,7 +140,9 @@ _Build notes: `guideline-mappings.yml` and `scripts/validate-data` needed no cha
 
 **Verify:** `scripts/validate-data` passes in the data repo; `bun run check:embedded-data` passes; gate passes.
 
-### Phase 8: Website
+### Phase 8: Website — ✅ complete
+
+_Build notes: the live GitHub Pages site is the static `index.html` (Jekyll layout), not the React components, so the copy and the terminal demo box were changed there as well as in `components/*` and `config/site-data.ts`. Checked by assembling the layout and page and viewing it in the browser pane; the demo's AI Suggestions box shows `Languages` and `Architectures` rows. Counts are unchanged (no languages added). Committed on the website repo's `feat/multi-select-profile` branch._
 
 **Repo `aicgen.github.io`**
 - Modify `config/site-data.ts`: feature copy (`architectureAware`, add a multi-language mention), version and counts (language count stays 12).

@@ -11,6 +11,8 @@ import { join } from 'path';
 const mockSelect = jest.fn();
 const mockConfirm = jest.fn();
 const mockCheckbox = jest.fn();
+const mockAnalyzeProject = jest.fn();
+const API_KEY = 'sk-test-key-0000';
 
 jest.mock('@inquirer/prompts', () => ({
   select: (...args: unknown[]) => mockSelect(...args),
@@ -33,10 +35,22 @@ jest.mock('chalk', () => ({
 }));
 jest.mock('../../utils/banner', () => ({ showBanner: jest.fn() }));
 jest.mock('../../utils/formatting', () => ({ createSummaryBox: jest.fn() }));
-jest.mock('../../services/ai-analysis/ai-analysis.service', () => ({ AIAnalysisService: class {} }));
-jest.mock('../../services/credential-service', () => ({ CredentialService: class {} }));
+jest.mock('../../services/ai-analysis/ai-analysis.service', () => ({
+  AIAnalysisService: class {
+    analyzeProject(...args: unknown[]) { return mockAnalyzeProject(...args); }
+  },
+}));
+jest.mock('../../services/credential-service', () => ({
+  CredentialService: class {
+    getEnvKey() { return 'sk-test-key-0000'; }
+    async getStoredKey() { return null; }
+    async getCLIKey() { return null; }
+    async saveKey() { return undefined; }
+  },
+}));
 
 import { configureCommand } from '../../commands/configure.js';
+import { createSummaryBox } from '../../utils/formatting';
 
 describe('configureCommand (real command, mocked prompts)', () => {
   const originalCwd = process.cwd();
@@ -228,6 +242,107 @@ describe('configureCommand (real command, mocked prompts)', () => {
 
       await expect(configureCommand({ architecture: ['spaghetti'] })).rejects.toThrow('Invalid architecture: spaghetti');
       expect(mockSelect).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('AI suggestions with several values', () => {
+    const SUGGESTIONS = {
+      languages: ['rust', 'python'],
+      projectTypes: ['api', 'cli'],
+      architectures: [
+        { pattern: 'hexagonal', confidence: 0.9 },
+        { pattern: 'event-driven', confidence: 0.6 },
+      ],
+      datasources: ['sql', 'nosql'],
+      level: 'standard',
+      testingMaturity: 'medium',
+      reasoning: 'Two services that talk over a message bus.',
+    };
+
+    /** Answers the AI prompts; `apply` is the answer to "Apply AI suggestions?". */
+    function answerAi(apply: boolean) {
+      answer({
+        'Select AI Provider for Analysis:': 'anthropic',
+        'Select Credential Source:': API_KEY,
+        'Select analysis depth:': 'basic',
+      });
+      mockConfirm.mockImplementation(async ({ message }: { message: string }) => message !== 'Apply AI suggestions?' || apply);
+      mockAnalyzeProject.mockResolvedValue(SUGGESTIONS);
+    }
+
+    const agentsFile = () => readFile(join(project, 'AGENTS.md'), 'utf-8');
+    const promptsAsked = () => mockCheckbox.mock.calls.map(call => (call[0] as CheckboxPrompt).message);
+
+    it('generates files for every language, architecture and datasource the AI suggests', async () => {
+      answerAi(true);
+      await configureCommand({ analyze: true });
+
+      const agents = await agentsFile();
+      expect(agents).toContain('**Languages:** rust, python');
+      expect(agents).toContain('**Types:** api, cli');
+      expect(agents).toContain('**Architectures:** hexagonal, event-driven');
+      expect(agents).toContain('**Datasources:** sql, nosql');
+      expect(existsSync(join(project, '.claude', 'rules', 'python-basics.md'))).toBe(true);
+    });
+
+    it('does not ask the profile questions again when the suggestions are applied', async () => {
+      answerAi(true);
+      await configureCommand({ analyze: true });
+
+      expect(promptsAsked()).toEqual([]);
+    });
+
+    it('lists every suggested value, with the confidence of each architecture, in the summary', async () => {
+      answerAi(true);
+      await configureCommand({ analyze: true });
+
+      const rows = (createSummaryBox as jest.Mock).mock.calls[0]?.[1] as Array<{ label: string; value: string }>;
+      expect(rows).toEqual(expect.arrayContaining([
+        { label: 'Languages', value: 'rust, python' },
+        { label: 'Architectures', value: 'hexagonal (90%), event-driven (60%)' },
+        { label: 'Project Types', value: 'api, cli' },
+        { label: 'Datasources', value: 'sql, nosql' },
+      ]));
+    });
+
+    it('uses --language instead of the suggested languages and keeps the suggested architectures', async () => {
+      answerAi(true);
+      await configureCommand({ analyze: true, language: ['go,rust'] });
+
+      const agents = await agentsFile();
+      expect(agents).toContain('**Languages:** go, rust');
+      expect(agents).toContain('**Architectures:** hexagonal, event-driven');
+    });
+
+    it('uses --architecture instead of the suggested architectures and keeps the suggested languages', async () => {
+      answerAi(true);
+      await configureCommand({ analyze: true, architecture: ['layered'] });
+
+      const agents = await agentsFile();
+      expect(agents).toContain('**Architecture:** layered');
+      expect(agents).toContain('**Languages:** rust, python');
+    });
+
+    it('falls back to the wizard when the suggestions are declined', async () => {
+      answerAi(false);
+      await configureCommand({ analyze: true });
+
+      expect(promptsAsked()).toEqual(expect.arrayContaining(['Select project types:', 'Select architecture patterns:']));
+      const agents = await agentsFile();
+      expect(agents).toContain('**Architecture:** layered');
+      expect(agents).not.toContain('event-driven');
+    });
+
+    it('offers the manual wizard when the analysis fails', async () => {
+      answerAi(true);
+      mockAnalyzeProject.mockRejectedValue(new Error('provider unavailable'));
+      const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      await configureCommand({ analyze: true });
+
+      expect(errors).toHaveBeenCalledWith('provider unavailable');
+
+      expect(promptsAsked()).toContain('Select programming languages:');
+      expect(await agentsFile()).toContain('**Language:** rust');
     });
   });
 });

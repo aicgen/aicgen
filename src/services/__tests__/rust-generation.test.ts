@@ -119,15 +119,15 @@ describe('Rust generation', () => {
 describe('language profiles', () => {
   it('falls back to the package.json hints for languages without a profile', () => {
     expect(getLanguageProfile('java').commands).toBeUndefined();
-    expect(quickReferenceLines('java')).toEqual([
+    expect(quickReferenceLines(['java'])).toEqual([
       '- Run tests: Check package.json scripts',
       '- Build: Check package.json scripts',
     ]);
-    expect(commandsSection('java')).toContain('npm test');
+    expect(commandsSection(['java'])).toContain('npm test');
   });
 
   it('describes Rust commands, including the nextest doc-test caveat', () => {
-    const lines = quickReferenceLines('rust').join('\n');
+    const lines = quickReferenceLines(['rust']).join('\n');
 
     expect(lines).toContain('`cargo test --workspace --all-features`');
     expect(lines).toContain('cargo test --workspace --doc');

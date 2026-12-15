@@ -1,6 +1,6 @@
 import { localizeGuideline } from './guideline-localizer.js';
 import { AIAssistant } from '../models/project.js';
-import { formatApplyTo, getLanguageProfile } from './language-profile.js';
+import { formatApplyTo, sourceGlobsFor, testGlobsFor } from './language-profile.js';
 import { SKILL_NAME_MAX, splitMarkdown } from './context-budget.js';
 import type { GeneratedFile } from './workflow-injector.js';
 
@@ -57,12 +57,21 @@ function clip(text: string, max = MAX_DESCRIPTION): string {
   return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
 }
 
+/**
+ * Globs a scoped guideline loads for. A language-specific guideline follows only its own
+ * languages; a language-agnostic one follows every selected language.
+ */
+function scopedGlobs(kind: 'source' | 'test', guidelineLanguages: string[] | undefined, selected: readonly string[]): string[] {
+  const own = guidelineLanguages?.length ? selected.filter(language => guidelineLanguages.includes(language)) : [];
+  const languages = own.length > 0 ? own : selected;
+  return kind === 'source' ? sourceGlobsFor(languages) : testGlobsFor(languages);
+}
+
 export function buildGuidelineUnits(
   ids: string[],
   source: GuidelineSource,
-  language: string
+  languages: readonly string[]
 ): GuidelineUnit[] {
-  const profile = getLanguageProfile(language);
   const units: GuidelineUnit[] = [];
 
   for (const id of ids) {
@@ -72,14 +81,14 @@ export function buildGuidelineUnits(
     const raw = source.loadGuideline(id).replace(/\r\n/g, '\n').trim();
     if (!raw) continue;
     // Language-agnostic guidelines may carry examples in other languages; keep only matching ones.
-    const body = mapping.languages?.length ? raw : localizeGuideline(raw, language).trim();
+    const body = mapping.languages?.length ? raw : localizeGuideline(raw, languages).trim();
 
     const category = mapping.category || 'General';
     const tags = mapping.tags ?? [];
     const kind = classify(category, tags);
     const title = body.match(/^#\s+(.+)$/m)?.[1]?.trim() || humanize(id);
-    const globs = kind === 'source' ? profile.sourceGlobs : kind === 'test' ? profile.testGlobs : [];
-    const topics = tags.filter(tag => tag !== language).slice(0, 5).join(', ');
+    const globs = kind === 'on-demand' ? [] : scopedGlobs(kind, mapping.languages, languages);
+    const topics = tags.filter(tag => !languages.includes(tag)).slice(0, 5).join(', ');
 
     // A curated "what + use when" description is what lets the model decide
     // whether to load a guideline; the generated text is only a fallback for

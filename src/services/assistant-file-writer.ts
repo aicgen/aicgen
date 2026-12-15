@@ -56,7 +56,7 @@ export class AssistantFileWriter {
   ): Promise<GeneratedFile[]> {
     const files: GeneratedFile[] = [];
 
-    const units = buildGuidelineUnits(guidelineIds, this.guidelineLoader, firstValue(selection.languages));
+    const units = buildGuidelineUnits(guidelineIds, this.guidelineLoader, selection.languages);
 
     switch (assistant) {
       case 'claude-code':
@@ -143,7 +143,7 @@ export class AssistantFileWriter {
 ${buildGuidelineIndex('claude-code', units)}
 ## Quick Reference
 
-${quickReferenceLines(firstValue(selection.languages)).join('\n')}
+${quickReferenceLines(selection.languages).join('\n')}
 
 ${workflowsSection}${agenticProfileSection}## Important Notes
 
@@ -217,7 +217,7 @@ ${verificationNotes}
 ${buildGuidelineIndex('copilot', units)}
 ## Commands
 
-${quickReferenceLines(firstValue(selection.languages)).join('\n')}
+${quickReferenceLines(selection.languages).join('\n')}
 ${extras.length ? `\n## Also available\n\n${extras.join('\n')}\n` : ''}
 ${buildAgenticProfileSection('copilot', selection.level)}
 
@@ -571,7 +571,7 @@ ${archLine}
 ${buildGuidelineIndex(selection.assistant, units)}
 ## Commands
 
-${commandsSection(firstValue(selection.languages))}
+${commandsSection(selection.languages)}
 
 ## Code Style
 

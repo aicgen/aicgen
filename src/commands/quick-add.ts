@@ -15,7 +15,6 @@ import { detectAssistant } from '../services/assistant-registry.js';
 import { buildGuidelineUnits, renderGuidelineFiles } from '../services/guideline-delivery.js';
 import { writeFiles } from '../utils/file.js';
 import type { CategoryNode } from '../services/guideline-loader';
-import { firstValue } from '../services/profile-selection.js';
 
 interface CheckboxChoice {
   name: string;
@@ -209,7 +208,7 @@ export async function quickAddCommand() {
 
       try {
         if (addMode === 'append') {
-          await appendGuidelines(projectPath, assistant, validIds, loader, firstValue(existingConfig.languages));
+          await appendGuidelines(projectPath, assistant, validIds, loader, existingConfig.languages);
         } else {
           await regenerateConfig(projectPath, existingConfig, validIds, loader);
         }
@@ -329,9 +328,9 @@ async function appendGuidelines(
   assistant: AIAssistant,
   guidelineIds: string[],
   loader: GuidelineLoader,
-  language: string
+  languages: readonly string[]
 ): Promise<void> {
-  const units = buildGuidelineUnits(guidelineIds, loader, language);
+  const units = buildGuidelineUnits(guidelineIds, loader, languages);
   const files = renderGuidelineFiles(assistant, units);
 
   await writeFiles(files.map(file => ({ path: join(projectPath, file.path), content: file.content })));

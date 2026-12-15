@@ -58,7 +58,7 @@ _Build notes: `WizardState` stays single-valued until Phase 6 (the wizard builds
 - Tests: union of two languages' guidelines equals the union of each alone; a generic guideline appears once; `['sql', 'nosql']` includes both database sets; `['none']` removes Database; `['other']` at `full` keeps all architectures, at `standard` it does not.
 - Gate passes.
 
-### Phase 3: Delivery, localization and language profiles
+### Phase 3: Delivery, localization and language profiles — ✅ complete
 
 **Files**
 - Modify `src/services/language-profile.ts`: `getLanguageProfiles(languages)`; `quickReferenceLines(languages)` and `commandsSection(languages)` render one labelled block per language (labels only when there is more than one, so single-language output stays byte-identical); a helper that returns deduplicated source or test globs for a set of languages.

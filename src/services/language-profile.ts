@@ -71,9 +71,37 @@ export function formatApplyTo(globs: string[]): string {
   return globs.join(', ');
 }
 
-/** Markdown bullet list used in the "Quick Reference" section of assistant files. */
-export function quickReferenceLines(language: Language | string): string[] {
-  const commands = getLanguageProfile(language).commands;
+/** Source globs of the given languages, without duplicates. */
+export function sourceGlobsFor(languages: readonly string[]): string[] {
+  return [...new Set(languages.flatMap(language => getLanguageProfile(language).sourceGlobs))];
+}
+
+/** Test globs of the given languages, without duplicates. */
+export function testGlobsFor(languages: readonly string[]): string[] {
+  return [...new Set(languages.flatMap(language => getLanguageProfile(language).testGlobs))];
+}
+
+interface CommandGroup {
+  languages: string[];
+  commands: LanguageCommands | undefined;
+}
+
+/** Groups languages that share the same commands (for example TypeScript and JavaScript). */
+function groupByCommands(languages: readonly string[]): CommandGroup[] {
+  const groups: CommandGroup[] = [];
+  for (const language of languages) {
+    const commands = getLanguageProfile(language).commands;
+    const group = groups.find(candidate => candidate.commands === commands);
+    if (group) {
+      group.languages.push(language);
+    } else {
+      groups.push({ languages: [language], commands });
+    }
+  }
+  return groups;
+}
+
+function quickReferenceGroup(commands: LanguageCommands | undefined): string[] {
   if (!commands) {
     return ['- Run tests: Check package.json scripts', '- Build: Check package.json scripts'];
   }
@@ -85,9 +113,23 @@ export function quickReferenceLines(language: Language | string): string[] {
   return lines;
 }
 
-/** Fenced command blocks for the universal AGENTS.md "Commands" section. */
-export function commandsSection(language: Language | string): string {
-  const commands = getLanguageProfile(language).commands;
+/**
+ * Markdown bullet list used in the "Quick Reference" section of assistant files.
+ * With several languages, each group of languages with the same commands gets its own labelled list.
+ */
+export function quickReferenceLines(languages: readonly string[]): string[] {
+  const groups = groupByCommands(languages);
+  if (groups.length <= 1) {
+    return quickReferenceGroup(groups[0]?.commands);
+  }
+
+  return groups.flatMap(group => [
+    `- **${group.languages.join(', ')}**`,
+    ...quickReferenceGroup(group.commands).map(line => `  ${line}`),
+  ]);
+}
+
+function commandsGroup(commands: LanguageCommands | undefined): string {
   if (!commands) {
     return `**Install dependencies:**
 \`\`\`bash
@@ -121,4 +163,19 @@ npm run build
 
   const notes = (commands.notes ?? []).map(note => `- ${note}`);
   return [...blocks, ...(notes.length ? [notes.join('\n')] : [])].join('\n\n');
+}
+
+/**
+ * Fenced command blocks for the universal AGENTS.md "Commands" section.
+ * With several languages, each group of languages with the same commands gets its own heading.
+ */
+export function commandsSection(languages: readonly string[]): string {
+  const groups = groupByCommands(languages);
+  if (groups.length <= 1) {
+    return commandsGroup(groups[0]?.commands);
+  }
+
+  return groups
+    .map(group => `### ${group.languages.join(', ')}\n\n${commandsGroup(group.commands)}`)
+    .join('\n\n');
 }

@@ -19,12 +19,19 @@ PROJECTS = {
  'go': {'go.mod': 'module example.com/svc\n\ngo 1.24\n', 'main.go': 'package main\nfunc main(){}\n'},
 }
 LEVEL_KEYS = {'basic': '\n', 'standard': '\x1b[B\n', 'full': '\x1b[B\x1b[B\n'}
+DOWN = '\x1b[B'
+def wizard(level_keys, languages='\n', architectures=' \n', last=()):
+    """Answers for the 2.1 wizard. Language, project type, architecture and datasource are multi-select:
+    the detected language is pre-ticked, so Enter keeps it; a space ticks the highlighted choice (first by default)."""
+    return [('Use AI', 'n\n'), ('Select programming languages', languages), ('Select project types', ' \n'),
+            ('Select architecture patterns', architectures), ('Select datasource types', ' \n'),
+            ('Select instruction level', level_keys)] + list(last)
 def case(args):
     lang, assistant, level = args
     d = f'{Q}/m/{lang}-{assistant}-{level}'; shutil.rmtree(d, ignore_errors=True)
     for rel, text in PROJECTS[lang].items():
         os.makedirs(os.path.dirname(f'{d}/{rel}'), exist_ok=True); open(f'{d}/{rel}', 'w').write(text)
-    steps = [('Use AI', 'n\n'), ('Detected \\w+', '\n'), ('Select project type', '\n'), ('Select architecture pattern', '\n'), ('Select datasource type', '\n'), ('Select instruction level', LEVEL_KEYS[level])]
+    steps = wizard(LEVEL_KEYS[level])
     out, code, done, total = run([BIN, 'init', '-a', assistant], d, {**os.environ, 'HOME': HOME, 'NO_COLOR': '1'}, steps, timeout=60)
     return {'case': f'{lang}/{assistant}/{level}', 'dir': d, 'exit': code, 'steps': f'{done}/{total}', 'out': out}
 def read(p):
@@ -88,10 +95,32 @@ def validate(r):
     if leaked and lang != 'typescript': errs.append(f'foreign-language examples in {len(leaked)} files e.g. {leaked[0]}')
     always = len((mt or '').encode()) // 4
     return {'case': r['case'], 'files': len(gen), 'alwaysOnTokens~': always, 'errors': errs}
+# One project that mixes two languages and two architectures: TypeScript (detected) plus Python, layered plus event-driven.
+MULTI_FILES = {**PROJECTS['typescript'], 'pyproject.toml': '[project]\nname="svc"\nversion="0.1.0"\n', 'app/main.py': 'print(1)\n'}
+def multi_case(_=None):
+    d = f'{Q}/m/multi-claude-code-standard'; shutil.rmtree(d, ignore_errors=True)
+    for rel, text in MULTI_FILES.items():
+        os.makedirs(os.path.dirname(f'{d}/{rel}'), exist_ok=True); open(f'{d}/{rel}', 'w').write(text)
+    # Languages: TypeScript is ticked; move to Python (TypeScript, JavaScript, Python) and tick it.
+    # Architectures: tick Layered, move down three to Event-Driven and tick it.
+    steps = wizard(LEVEL_KEYS['standard'], languages=DOWN * 2 + ' \n', architectures=' ' + DOWN * 3 + ' \n')
+    out, code, done, total = run([BIN, 'init', '-a', 'claude-code', '--force'], d, {**os.environ, 'HOME': HOME, 'NO_COLOR': '1'}, steps, timeout=60)
+    errs = []
+    if code != 0: errs.append(f'exit={code}')
+    if done != total: errs.append(f'wizard steps {done}/{total}')
+    agents = read(f'{d}/AGENTS.md') or ''
+    for expected in ['**Languages:** typescript, python', '**Architectures:** layered, event-driven']:
+        if expected not in agents: errs.append(f'AGENTS.md lacks {expected}')
+    if 'pytest' not in agents: errs.append('AGENTS.md lacks the Python commands')
+    py = read(f'{d}/.claude/rules/python-basics.md') or ''
+    if '**/*.py' not in py: errs.append('python-basics.md is not scoped to Python files')
+    if '**/*.ts' in py: errs.append('python-basics.md is scoped to TypeScript files')
+    if 'typescript and python, following layered and event-driven architectures' not in (read(f'{d}/CLAUDE.md') or ''): errs.append('CLAUDE.md role line does not name both')
+    return {'case': 'multi/claude-code/standard', 'files': 0, 'alwaysOnTokens~': len((read(f'{d}/CLAUDE.md') or '').encode()) // 4, 'errors': errs}
 if __name__ == '__main__':
     combos = [(l, a, v) for l in PROJECTS for a in ['claude-code','copilot','antigravity','codex'] for v in ['basic','standard','full']]
     with cf.ProcessPoolExecutor(8) as ex: results = list(ex.map(case, combos))
-    reports = [validate(r) for r in results]
+    reports = [validate(r) for r in results] + [multi_case()]
     bad = [x for x in reports if x['errors']]
     os.makedirs(Q, exist_ok=True)
     json.dump(reports, open(Q + '/matrix-report.json', 'w'), indent=1)

@@ -151,7 +151,9 @@ _Build notes: the live GitHub Pages site is the static `index.html` (Jekyll layo
 
 **Verify:** `yarn build` (or the repo's build script) succeeds; start the dev server and check the page in the browser pane: the Terminal demo, Features and HowItWorks render the new copy with no layout break at desktop and mobile widths.
 
-### Phase 9: End-to-end verification
+### Phase 9: End-to-end verification — ✅ complete, with two checks not run
+
+_Build notes: gate result is `tsc --noEmit` clean, `eslint src` 0 errors (21 warnings, 25 before), 37 suites / 477 tests passing (327 before), no remaining reads of the singular profile fields. `scripts/qa/matrix.py` and `upgrade.py` answered the old single-choice prompts, so CI's QA matrix would have failed; they now use the multi-select wizard (`matrix.wizard`) and the matrix adds one TypeScript + Python, layered + event-driven run. **Not run here:** that harness drives the compiled binary (`bun run build:binary:linux`) and Bun is not installed in this environment, so the updated QA scripts and a real-binary run are unverified until CI. **Not verified against vendor docs:** how Claude Code and Copilot read several globs in one rule (the format emitted is unchanged from 2.0.0, which already emitted several globs for TypeScript)._
 
 - Full gate: `bun run typecheck && bun run lint && bun run test && bun run build`.
 - Run the built CLI in temp directories for: single language (regression), TS+Python, Rust+TS with a microservices+event-driven selection, `--language`/`--architecture` flags, a legacy 2.0.0 `AGENTS.md` followed by `aicgen quick-add`, and a profile change between runs. Also run the existing CLI QA matrix (`python3 scripts/qa/matrix.py`, run by `.github/workflows/test.yml`) and extend it with a multi-language, multi-architecture case.

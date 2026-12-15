@@ -31,10 +31,11 @@ def one(args):
     for rel, text in {**matrix.PROJECTS[lang], **USER_FILES}.items():
         os.makedirs(os.path.dirname(f'{d}/{rel}'), exist_ok=True); open(f'{d}/{rel}', 'w').write(text)
     base_user = tree(d)
-    wiz = lambda last: [('Use AI', 'n\n'), ('Detected \\w+', '\n'), ('Select project type', '\n'), ('Select architecture pattern', '\n'), ('Select datasource type', '\n'), ('Select instruction level', '\x1b[B\x1b[B\n')] + last
-    out1, c1, s1, t1 = run([OLD_BIN, 'init', '-a', assistant], d, ENV_OLD, wiz([('(Which coding assistant|Select (target )?assistant|Which AI assistant)', '\x1b[B' * IDX[assistant] + '\n'), ('How would you like to proceed', '\n')]), 60)
+    # The 1.2.0 and 2.0 wizards ask single-choice questions; this build's wizard is multi-select (matrix.wizard).
+    old_wiz = lambda last: [('Use AI', 'n\n'), ('Detected \\w+', '\n'), ('Select project type', '\n'), ('Select architecture pattern', '\n'), ('Select datasource type', '\n'), ('Select instruction level', '\x1b[B\x1b[B\n')] + last
+    out1, c1, s1, t1 = run([OLD_BIN, 'init', '-a', assistant], d, ENV_OLD, old_wiz([('(Which coding assistant|Select (target )?assistant|Which AI assistant)', '\x1b[B' * IDX[assistant] + '\n'), ('How would you like to proceed', '\n')]), 60)
     after_old = tree(d)
-    out2, c2, s2, t2 = run([matrix.BIN, 'init', '-a', assistant], d, ENV_NEW, wiz([('How would you like to proceed', '\n')]), 60)
+    out2, c2, s2, t2 = run([matrix.BIN, 'init', '-a', assistant], d, ENV_NEW, matrix.wizard('\x1b[B\x1b[B\n', last=[('How would you like to proceed', '\n')]), 60)
     after_new = tree(d); clean = tree(f'{Q}/m/{lang}-{assistant}-full')  # needs a prior matrix.py run
     expected = clean | base_user
     old_only = sorted(after_old - base_user - clean)

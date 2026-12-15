@@ -9,7 +9,7 @@ jest.mock('ora', () => ({ __esModule: true, default: () => ({ start: () => ({}),
 jest.mock('../../utils/banner', () => ({ showBanner: jest.fn() }));
 
 const config = (level: ProfileSelection['level']): ProfileSelection => ({
-  assistant: 'claude-code', language: 'rust', level, architecture: 'layered', projectType: 'cli', projectName: 'demo', datasource: 'sql',
+  assistant: 'claude-code', languages: ['rust'], level, architectures: ['layered'], projectTypes: ['cli'], projectName: 'demo', datasources: ['sql'],
 });
 
 describe('quick-add candidates', () => {

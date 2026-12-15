@@ -281,12 +281,12 @@ export async function initCommand(options: InitOptions) {
     const state = wizard.getState();
     const selection: ProfileSelection = {
       assistant: state.assistant!,
-      language: state.language!,
+      languages: [state.language!],
       level: state.level!,
-      architecture: state.architecture!,
-      projectType: state.projectType!,
+      architectures: [state.architecture!],
+      projectTypes: [state.projectType!],
       projectName: detected.name,
-      datasource: state.datasource!
+      datasources: [state.datasource!]
     };
 
     // Check if config for THIS assistant already exists

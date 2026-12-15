@@ -1,6 +1,7 @@
 import { join } from 'path';
 import { AIAssistant } from '../models/project';
 import { ProfileSelection } from '../models/profile';
+import { firstValue } from './profile-selection.js';
 import { GuidelineLoader } from './guideline-loader';
 import { HookGenerator } from './hook-generator';
 import { commandsSection, quickReferenceLines } from './language-profile.js';
@@ -55,7 +56,7 @@ export class AssistantFileWriter {
   ): Promise<GeneratedFile[]> {
     const files: GeneratedFile[] = [];
 
-    const units = buildGuidelineUnits(guidelineIds, this.guidelineLoader, selection.language);
+    const units = buildGuidelineUnits(guidelineIds, this.guidelineLoader, firstValue(selection.languages));
 
     switch (assistant) {
       case 'claude-code':
@@ -116,9 +117,9 @@ export class AssistantFileWriter {
   ): Promise<GeneratedFile[]> {
     const files: GeneratedFile[] = [...renderGuidelineFiles('claude-code', units)];
 
-    const archDescription = selection.architecture === 'other'
+    const archDescription = firstValue(selection.architectures) === 'other'
       ? ''
-      : ` and ${selection.architecture} architecture`;
+      : ` and ${firstValue(selection.architectures)} architecture`;
 
     const workflowsSection = hasEnabledCapability('claude-code', selection.level, 'workflow-commands')
       ? this.workflowInjector.buildWorkflowSummary()
@@ -136,13 +137,13 @@ export class AssistantFileWriter {
 
     const mainContent = `# ${selection.projectName} - Development Guidelines
 
-**Role:** You are an expert software engineer specialized in ${selection.language}${archDescription}.
+**Role:** You are an expert software engineer specialized in ${firstValue(selection.languages)}${archDescription}.
 **User's Goal:** Build high-quality, maintainable software following strict project guidelines.
 
 ${buildGuidelineIndex('claude-code', units)}
 ## Quick Reference
 
-${quickReferenceLines(selection.language).join('\n')}
+${quickReferenceLines(firstValue(selection.languages)).join('\n')}
 
 ${workflowsSection}${agenticProfileSection}## Important Notes
 
@@ -159,7 +160,7 @@ ${verificationNotes}
     });
 
     const hooks = await this.hookGenerator.generateHooks(guidelineIds, selection.level);
-    const settingsContent = this.hookGenerator.generateClaudeCodeSettings(hooks, selection.level, selection.language);
+    const settingsContent = this.hookGenerator.generateClaudeCodeSettings(hooks, selection.level, firstValue(selection.languages));
 
     files.push({
       path: '.claude/settings.json',
@@ -167,7 +168,7 @@ ${verificationNotes}
       type: 'config'
     });
 
-    const subAgents = await this.subAgentGenerator.generateSubAgents(guidelineIds, selection.level, selection.language);
+    const subAgents = await this.subAgentGenerator.generateSubAgents(guidelineIds, selection.level, firstValue(selection.languages));
     for (const agent of subAgents) {
       files.push({
         path: `.claude/agents/${agent.name}.md`,
@@ -176,7 +177,7 @@ ${verificationNotes}
       });
     }
 
-    const skills = await this.subAgentGenerator.generateSkills(guidelineIds, selection.level, selection.language);
+    const skills = await this.subAgentGenerator.generateSkills(guidelineIds, selection.level, firstValue(selection.languages));
     for (const skill of skills) {
       files.push({
         path: `.claude/skills/${skill.name}/SKILL.md`,
@@ -205,18 +206,18 @@ ${verificationNotes}
       extras.push('- Custom agents: `.github/agents/*.agent.md` (review, guideline, architecture and security reviewers)');
     }
 
-    const archDescription = selection.architecture === 'other'
+    const archDescription = firstValue(selection.architectures) === 'other'
       ? ''
-      : ` and ${selection.architecture}`;
+      : ` and ${firstValue(selection.architectures)}`;
 
     const mainContent = `# GitHub Copilot Instructions
 
-**Role:** You are an expert AI pair programmer specialized in ${selection.language}${archDescription}.
+**Role:** You are an expert AI pair programmer specialized in ${firstValue(selection.languages)}${archDescription}.
 
 ${buildGuidelineIndex('copilot', units)}
 ## Commands
 
-${quickReferenceLines(selection.language).join('\n')}
+${quickReferenceLines(firstValue(selection.languages)).join('\n')}
 ${extras.length ? `\n## Also available\n\n${extras.join('\n')}\n` : ''}
 ${buildAgenticProfileSection('copilot', selection.level)}
 
@@ -237,7 +238,7 @@ ${buildAgenticProfileSection('copilot', selection.level)}
     guidelineIds: string[],
     selection: ProfileSelection
   ): Promise<GeneratedFile[]> {
-    const reviewers = await this.subAgentGenerator.generateSubAgents(guidelineIds, selection.level, selection.language);
+    const reviewers = await this.subAgentGenerator.generateSubAgents(guidelineIds, selection.level, firstValue(selection.languages));
 
     // Copilot custom agent profile: description is required; tools use the read/search aliases.
     return reviewers.map(agent => ({
@@ -253,9 +254,9 @@ ${buildAgenticProfileSection('copilot', selection.level)}
   ): Promise<GeneratedFile[]> {
     const files: GeneratedFile[] = [...renderGuidelineFiles('antigravity', units)];
 
-    const archDescription = selection.architecture === 'other'
+    const archDescription = firstValue(selection.architectures) === 'other'
       ? ''
-      : ` and ${selection.architecture} architecture`;
+      : ` and ${firstValue(selection.architectures)} architecture`;
 
     // Always-on rule. Antigravity also reads AGENTS.md natively, so this file stays
     // short and the guideline index lives in AGENTS.md only.
@@ -266,7 +267,7 @@ description: "Project role and operating principles"
 
 # Google Antigravity Instructions
 
-**Role:** You are an expert software engineer specialized in ${selection.language}${archDescription}.
+**Role:** You are an expert software engineer specialized in ${firstValue(selection.languages)}${archDescription}.
 
 See \`AGENTS.md\` for project commands and the guideline index. Detailed rules in this folder activate by file glob or when relevant.
 
@@ -536,15 +537,15 @@ Add tool-specific MCP config manually after review.
     units: GuidelineUnit[],
     selection: ProfileSelection
   ): GeneratedFile {
-    const archLine = selection.architecture === 'other'
+    const archLine = firstValue(selection.architectures) === 'other'
       ? ''
-      : `**Architecture:** ${selection.architecture}\n`;
+      : `**Architecture:** ${firstValue(selection.architectures)}\n`;
 
-    const archSection = selection.architecture === 'other'
+    const archSection = firstValue(selection.architectures) === 'other'
       ? ''
       : `## Architecture
 
-This project follows **${selection.architecture}** architecture. See architecture guidelines in tool-specific files.
+This project follows **${firstValue(selection.architectures)}** architecture. See architecture guidelines in tool-specific files.
 
 `;
 
@@ -563,14 +564,14 @@ This project follows **${selection.architecture}** architecture. See architectur
 
 ## Project Overview
 
-**Language:** ${selection.language}
-**Type:** ${selection.projectType}
+**Language:** ${firstValue(selection.languages)}
+**Type:** ${firstValue(selection.projectTypes)}
 **Instruction Level:** ${selection.level}
 ${archLine}
 ${buildGuidelineIndex(selection.assistant, units)}
 ## Commands
 
-${commandsSection(selection.language)}
+${commandsSection(firstValue(selection.languages))}
 
 ## Code Style
 

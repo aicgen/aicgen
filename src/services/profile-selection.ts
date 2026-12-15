@@ -1,0 +1,175 @@
+import { LANGUAGES, PROJECT_TYPES, ARCHITECTURES, DATASOURCES } from '../constants';
+import { ArchitectureType, DatasourceType, InstructionLevel, ProfileSelection } from '../models/profile';
+import { AIAssistant, Language, ProjectType } from '../models/project';
+
+/**
+ * Helpers for the multi-value profile: languages, architectures, project types and
+ * datasources can each hold several values. Single values from older callers, configs
+ * and AI responses are accepted and treated as one-element lists.
+ */
+
+export type SelectionDimension = 'languages' | 'architectures' | 'projectTypes' | 'datasources';
+
+interface DimensionValues {
+  languages: Language;
+  architectures: ArchitectureType;
+  projectTypes: ProjectType;
+  datasources: DatasourceType;
+}
+
+interface DimensionDefinition {
+  /** Singular name used in messages. */
+  label: string;
+  valid: ReadonlySet<string>;
+  /** Value that means "unspecified"; it cannot be combined with other values. */
+  exclusive: string;
+}
+
+const DIMENSIONS: Record<SelectionDimension, DimensionDefinition> = {
+  languages: {
+    label: 'language',
+    valid: new Set<string>([...LANGUAGES.map(language => language.value), 'unknown']),
+    exclusive: 'unknown',
+  },
+  architectures: {
+    label: 'architecture',
+    valid: new Set<string>(ARCHITECTURES.map(architecture => architecture.value)),
+    exclusive: 'other',
+  },
+  projectTypes: {
+    label: 'project type',
+    valid: new Set<string>(PROJECT_TYPES.map(projectType => projectType.value)),
+    exclusive: 'other',
+  },
+  datasources: {
+    label: 'datasource',
+    valid: new Set<string>(DATASOURCES.map(datasource => datasource.value)),
+    exclusive: 'none',
+  },
+};
+
+export class InvalidSelectionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InvalidSelectionError';
+  }
+}
+
+/** Input accepted by {@link normalizeSelection}: each dimension is given as a list or a single value. */
+export interface SelectionInput {
+  assistant: AIAssistant;
+  level: InstructionLevel;
+  projectName: string;
+  languages?: readonly Language[];
+  language?: Language;
+  architectures?: readonly ArchitectureType[];
+  architecture?: ArchitectureType;
+  projectTypes?: readonly ProjectType[];
+  projectType?: ProjectType;
+  datasources?: readonly DatasourceType[];
+  datasource?: DatasourceType;
+}
+
+function validValues(dimension: SelectionDimension): string {
+  return [...DIMENSIONS[dimension].valid].join(', ');
+}
+
+/**
+ * Removes duplicates and applies the exclusive-value rule: when the "unspecified" value
+ * (`other`, `unknown`, `none`) is present it replaces everything else.
+ */
+export function normalizeList<D extends SelectionDimension>(
+  dimension: D,
+  values: readonly DimensionValues[D][]
+): DimensionValues[D][] {
+  const unique = [...new Set(values)];
+  const { exclusive } = DIMENSIONS[dimension];
+  return unique.includes(exclusive as DimensionValues[D]) ? [exclusive as DimensionValues[D]] : unique;
+}
+
+/**
+ * Validation message for a prompt (`undefined` when the list is acceptable): at least one
+ * value, and the "unspecified" value cannot be mixed with others.
+ */
+export function validateList(dimension: SelectionDimension, values: readonly string[]): string | undefined {
+  const { label, exclusive } = DIMENSIONS[dimension];
+  if (values.length === 0) return `Select at least one ${label}.`;
+  if (values.length > 1 && values.includes(exclusive)) {
+    return `"${exclusive}" cannot be combined with other ${label} values.`;
+  }
+  return undefined;
+}
+
+/**
+ * Parses comma-separated text (CLI flags, AGENTS.md lines) or repeated flag values into a
+ * validated list. Throws {@link InvalidSelectionError} listing the valid values.
+ */
+export function parseList<D extends SelectionDimension>(
+  dimension: D,
+  raw: string | readonly string[]
+): DimensionValues[D][] {
+  const { label, valid } = DIMENSIONS[dimension];
+  const entries = (typeof raw === 'string' ? [raw] : raw)
+    .flatMap(entry => entry.split(','))
+    .map(entry => entry.trim().toLowerCase())
+    .filter(entry => entry !== '');
+
+  if (entries.length === 0) {
+    throw new InvalidSelectionError(`At least one ${label} is required. Valid values: ${validValues(dimension)}`);
+  }
+
+  const unknownEntries = entries.filter(entry => !valid.has(entry));
+  if (unknownEntries.length > 0) {
+    throw new InvalidSelectionError(
+      `Invalid ${label}: ${unknownEntries.join(', ')}. Valid values: ${validValues(dimension)}`
+    );
+  }
+
+  return normalizeList(dimension, entries as DimensionValues[D][]);
+}
+
+function resolveList<D extends SelectionDimension>(
+  dimension: D,
+  plural: readonly DimensionValues[D][] | undefined,
+  singular: DimensionValues[D] | undefined
+): DimensionValues[D][] {
+  const values = plural && plural.length > 0 ? plural : singular !== undefined ? [singular] : [];
+  if (values.length === 0) {
+    throw new InvalidSelectionError(
+      `At least one ${DIMENSIONS[dimension].label} is required. Valid values: ${validValues(dimension)}`
+    );
+  }
+  return normalizeList(dimension, values);
+}
+
+/** Builds a {@link ProfileSelection} from list or single-value input. */
+export function normalizeSelection(input: SelectionInput): ProfileSelection {
+  return {
+    assistant: input.assistant,
+    level: input.level,
+    projectName: input.projectName,
+    languages: resolveList('languages', input.languages, input.language),
+    architectures: resolveList('architectures', input.architectures, input.architecture),
+    projectTypes: resolveList('projectTypes', input.projectTypes, input.projectType),
+    datasources: resolveList('datasources', input.datasources, input.datasource),
+  };
+}
+
+/** Human-readable list: `a`, `a and b`, `a, b and c`. */
+export function formatList(values: readonly string[]): string {
+  if (values.length <= 1) return values.join('');
+  return `${values.slice(0, -1).join(', ')} and ${values[values.length - 1]}`;
+}
+
+/**
+ * First value of a list.
+ * @deprecated Transitional helper for code that still handles a single value; each use is
+ * replaced when its area becomes multi-value, and the helper is removed at the end.
+ */
+export function firstValue<T>(values: readonly T[]): T {
+  const [first] = values;
+  if (first === undefined) {
+    throw new InvalidSelectionError('Selection list is empty');
+  }
+  return first;
+}

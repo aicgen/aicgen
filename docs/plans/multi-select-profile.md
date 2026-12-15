@@ -30,7 +30,9 @@ Each phase ends with a checkpoint. The standing gate for every CLI phase is:
 bun run typecheck && bun run lint && bun run test
 ```
 
-### Phase 1: Model and selection helpers
+### Phase 1: Model and selection helpers — ✅ complete
+
+_Build notes: `WizardState` stays single-valued until Phase 6 (the wizard builds list selections at its output). Consumers use the deprecated `firstValue()` helper until their phase replaces it. Bun is not installed here, so the gate runs as `npx tsc --noEmit && npx eslint src && npx jest`._
 
 **Files**
 - Modify `src/models/profile.ts`: new array fields, `LegacySelection` input type.

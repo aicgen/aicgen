@@ -200,12 +200,12 @@ function safeFrontmatter(content: string, file: string, problems: string[]): Rec
 function selection(assistant: AIAssistant, language: Language, level: InstructionLevel, root: string): ProfileSelection {
   return {
     assistant,
-    language,
+    languages: [language],
     level,
-    architecture: 'layered',
-    projectType: 'cli',
+    architectures: ['layered'],
+    projectTypes: ['cli'],
     projectName: root.split('/').pop() ?? 'demo',
-    datasource: 'none',
+    datasources: ['none'],
   };
 }
 

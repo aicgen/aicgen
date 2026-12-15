@@ -47,7 +47,7 @@ async function walk(root: string, dir = ''): Promise<string[]> {
 }
 
 const selection = (assistant: AIAssistant, level: InstructionLevel): ProfileSelection => ({
-  assistant, language: 'rust', level, architecture: 'layered', projectType: 'cli', projectName: 'demo', datasource: 'none',
+  assistant, languages: ['rust'], level, architectures: ['layered'], projectTypes: ['cli'], projectName: 'demo', datasources: ['none'],
 });
 
 describe('changing the profile', () => {

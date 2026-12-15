@@ -15,6 +15,7 @@ import { detectAssistant } from '../services/assistant-registry.js';
 import { buildGuidelineUnits, renderGuidelineFiles } from '../services/guideline-delivery.js';
 import { writeFiles } from '../utils/file.js';
 import type { CategoryNode } from '../services/guideline-loader';
+import { firstValue } from '../services/profile-selection.js';
 
 interface CheckboxChoice {
   name: string;
@@ -30,9 +31,9 @@ interface CheckboxChoice {
  * exactly what is already installed.
  */
 export function buildAddableTree(loader: GuidelineLoader, config: ProfileSelection): CategoryNode[] {
-  const installed = new Set(loader.getGuidelinesForProfile(config.language, config.level, config.architecture, config.datasource));
+  const installed = new Set(loader.getGuidelinesForProfile(firstValue(config.languages), config.level, firstValue(config.architectures), firstValue(config.datasources)));
 
-  return loader.getCategoryTree(config.language, 'full', config.architecture, config.datasource)
+  return loader.getCategoryTree(firstValue(config.languages), 'full', firstValue(config.architectures), firstValue(config.datasources))
     .map(category => {
       const guidelines = category.guidelines.filter(guideline => !installed.has(guideline.id));
       return { ...category, guidelines, count: guidelines.length };
@@ -65,9 +66,9 @@ export async function quickAddCommand() {
 
   console.log(chalk.cyan('\n📋 Current Configuration:'));
   console.log(`   Assistant: ${existingConfig.assistant}`);
-  console.log(`   Language: ${existingConfig.language}`);
+  console.log(`   Language: ${existingConfig.languages.join(', ')}`);
   console.log(`   Level: ${existingConfig.level}`);
-  console.log(`   Architecture: ${existingConfig.architecture || 'Not specified'}`);
+  console.log(`   Architecture: ${existingConfig.architectures.join(', ')}`);
 
   // Load guideline library
   const loader = await GuidelineLoader.create();
@@ -77,8 +78,8 @@ export async function quickAddCommand() {
     // Organize by category
     const categoryTree = buildAddableTree(loader, {
       ...existingConfig,
-      architecture: existingConfig.architecture || 'modular-monolith',
-      datasource: existingConfig.datasource || 'sql',
+      architectures: existingConfig.architectures,
+      datasources: existingConfig.datasources,
     });
 
     if (categoryTree.length === 0) {
@@ -133,9 +134,9 @@ export async function quickAddCommand() {
       console.log(chalk.cyan('🚀 Quick Add Guidelines\n'));
       console.log(chalk.cyan('📋 Current Configuration:'));
       console.log(`   Assistant: ${existingConfig.assistant}`);
-      console.log(`   Language: ${existingConfig.language}`);
+      console.log(`   Language: ${existingConfig.languages.join(', ')}`);
       console.log(`   Level: ${existingConfig.level}`);
-      console.log(`   Architecture: ${existingConfig.architecture || 'Not specified'}\n`);
+      console.log(`   Architecture: ${existingConfig.architectures.join(', ')}\n`);
       continue;
     }
 
@@ -175,9 +176,9 @@ export async function quickAddCommand() {
         console.log(chalk.cyan('🚀 Quick Add Guidelines\n'));
         console.log(chalk.cyan('📋 Current Configuration:'));
         console.log(`   Assistant: ${existingConfig.assistant}`);
-        console.log(`   Language: ${existingConfig.language}`);
+        console.log(`   Language: ${existingConfig.languages.join(', ')}`);
         console.log(`   Level: ${existingConfig.level}`);
-        console.log(`   Architecture: ${existingConfig.architecture || 'Not specified'}\n`);
+        console.log(`   Architecture: ${existingConfig.architectures.join(', ')}\n`);
         addModeLoop = false; // Exit inner loop, continue outer loop
         continue;
       }
@@ -208,7 +209,7 @@ export async function quickAddCommand() {
 
       try {
         if (addMode === 'append') {
-          await appendGuidelines(projectPath, assistant, validIds, loader, existingConfig.language);
+          await appendGuidelines(projectPath, assistant, validIds, loader, firstValue(existingConfig.languages));
         } else {
           await regenerateConfig(projectPath, existingConfig, validIds, loader);
         }
@@ -234,12 +235,12 @@ async function loadExistingConfig(projectPath: string, assistant: AIAssistant): 
 
   const config: ProfileSelection = {
     assistant,
-    language: 'typescript',
+    languages: ['typescript'],
     level: 'standard',
-    architecture: 'modular-monolith',
-    projectType: 'web',
+    architectures: ['modular-monolith'],
+    projectTypes: ['web'],
     projectName: defaultName,
-    datasource: 'sql'
+    datasources: ['sql']
   };
 
   // 1. Detect language and name from project files using ConfigGenerator logic
@@ -247,7 +248,7 @@ async function loadExistingConfig(projectPath: string, assistant: AIAssistant): 
     const generator = await ConfigGenerator.create();
     const detected = await generator.detectProject(projectPath);
     if (detected.language !== 'unknown') {
-      config.language = detected.language;
+      config.languages = [detected.language];
     }
     config.projectName = detected.name;
   } catch {
@@ -286,13 +287,13 @@ async function loadExistingConfig(projectPath: string, assistant: AIAssistant): 
       // Extract Language
       const langMatch = content.match(/Language:\*\*\s*([\w-#]+)/i) || content.match(/Language:\s*([\w-#]+)/i);
       if (langMatch && langMatch[1]) {
-        config.language = langMatch[1].toLowerCase().trim() as Language;
+        config.languages = [langMatch[1].toLowerCase().trim() as Language];
       }
 
       // Extract Architecture
       const archMatch = content.match(/Architecture:\*\*\s*([\w-]+)/i) || content.match(/Architecture:\s*([\w-]+)/i);
       if (archMatch && archMatch[1]) {
-        config.architecture = archMatch[1].toLowerCase().trim() as ArchitectureType;
+        config.architectures = [archMatch[1].toLowerCase().trim() as ArchitectureType];
       }
 
       // Extract Type
@@ -301,7 +302,7 @@ async function loadExistingConfig(projectPath: string, assistant: AIAssistant): 
         const typeStr = typeMatch[1].toLowerCase().trim();
         // Simple mapping verification
         if (['web', 'api', 'cli', 'library', 'desktop', 'mobile', 'other'].includes(typeStr)) {
-          config.projectType = typeStr as ProjectType;
+          config.projectTypes = [typeStr as ProjectType];
         }
       }
 
@@ -344,10 +345,10 @@ async function regenerateConfig(
 ): Promise<void> {
   // Get existing guidelines + new ones
   const existingIds = loader.getGuidelinesForProfile(
-    existingConfig.language,
+    firstValue(existingConfig.languages),
     existingConfig.level,
-    existingConfig.architecture,
-    existingConfig.datasource
+    firstValue(existingConfig.architectures),
+    firstValue(existingConfig.datasources)
   );
 
   const allIds = [...new Set([...existingIds, ...additionalIds])];

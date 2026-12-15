@@ -54,10 +54,10 @@ export async function configureCommand(options: ConfigureOptions) {
 
   let finalSelection: Partial<ProfileSelection> = {
       // Don't set assistant here - will be asked later
-      language: analysisContext.metadata.language,
-      projectType: 'other',
-      architecture: 'other',
-      datasource: 'none',
+      languages: [analysisContext.metadata.language],
+      projectTypes: ['other'],
+      architectures: ['other'],
+      datasources: ['none'],
       projectName,
       level: 'standard'
   };
@@ -152,10 +152,10 @@ export async function configureCommand(options: ConfigureOptions) {
           if (await confirm({ message: 'Apply AI suggestions?', default: true })) {
               finalSelection = {
                   ...finalSelection,
-                  language: suggestions.language,
-                  projectType: suggestions.projectType,
-                  architecture: suggestions.architecture.pattern,
-                  datasource: suggestions.datasource,
+                  languages: [suggestions.language],
+                  projectTypes: [suggestions.projectType],
+                  architectures: [suggestions.architecture.pattern],
+                  datasources: [suggestions.datasource],
                   level: suggestions.level
               };
           } else {
@@ -361,10 +361,10 @@ async function runManualWizard(detectedLanguage: Language | undefined, projectNa
 
   return {
       assistant,
-      language,
-      projectType,
-      architecture,
-      datasource,
+      languages: [language],
+      projectTypes: [projectType],
+      architectures: [architecture],
+      datasources: [datasource],
       projectName,
       level
   };

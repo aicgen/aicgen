@@ -363,7 +363,7 @@ describe('end-to-end generation', () => {
       expect(existsSync(join(root, kept))).toBe(true);
     }
 
-    const leftovers = (await listFiles(root)).filter(file => /(^|\/)aicgen-/.test(file) || file.startsWith('.codex/') || file === 'AGENTS.md');
+    const leftovers = (await listFiles(root)).filter(file => /(^|\/)(aicgen|acg)-/.test(file) || file.startsWith('.codex/') || file === 'AGENTS.md');
     expect(leftovers.filter(file => !file.startsWith('plugins/'))).toEqual([]);
     expect((await stat(join(root, 'src/main.rs'))).isFile()).toBe(true);
   });

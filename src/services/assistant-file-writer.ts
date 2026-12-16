@@ -224,7 +224,7 @@ ${verificationNotes}
 
     const extras: string[] = [];
     if (hasEnabledCapability('copilot', selection.level, 'workflow-commands')) {
-      extras.push('- Workflow skills (invoke as `/aicgen-spec`, `/aicgen-plan`, ...): `.github/skills/aicgen-*/`');
+      extras.push('- Workflow skills (invoke as `/acg-spec`, `/acg-plan`, ...): `.github/skills/acg-*/`');
     }
     if (hasEnabledCapability('copilot', selection.level, 'hooks')) {
       extras.push('- Guard hook: `.github/hooks/aicgen-guard.json`');
@@ -579,11 +579,7 @@ ${architectures.length === 1
       ? hasEnabledCapability('codex', selection.level, 'skills')
       : hasEnabledCapability(selection.assistant, selection.level, 'workflow-commands');
     const workflowsSection = hasWorkflows
-      ? selection.assistant === 'codex'
-        ? this.workflowInjector.buildCodexWorkflowSummary()
-        : this.workflowInjector.buildWorkflowSummary(
-          selection.assistant === 'copilot' || selection.assistant === 'antigravity' ? 'aicgen-' : ''
-        )
+      ? this.workflowInjector.buildWorkflowSummary()
       : '';
 
     const content = `# AGENTS.md

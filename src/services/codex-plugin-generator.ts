@@ -4,6 +4,7 @@ import { GeneratedFile, WorkflowCommand } from './workflow-injector.js';
 import { writeFile } from '../utils/file.js';
 import { InstructionLevel } from '../models/profile.js';
 import { isProfileAtLeast } from './agentic-capabilities.js';
+import { workflowSkillName } from './workflow-names.js';
 
 export const CODEX_SDLC_PLUGIN_NAME = 'aicgen-sdlc';
 export const CODEX_SDLC_PLUGIN_ROOT = `plugins/${CODEX_SDLC_PLUGIN_NAME}`;
@@ -108,9 +109,9 @@ export class CodexPluginGenerator {
         privacyPolicyURL: 'https://github.com/aicgen/aicgen',
         termsOfServiceURL: 'https://github.com/aicgen/aicgen',
         defaultPrompt: [
-          'Run /aicgen-spec for this feature',
-          'Run /aicgen-plan from my spec',
-          'Run /aicgen-check before shipping',
+          'Run /acg-spec for this feature',
+          'Run /acg-plan from my spec',
+          'Run /acg-check before shipping',
         ],
         brandColor: '#0EA5E9',
         screenshots: [],
@@ -118,26 +119,16 @@ export class CodexPluginGenerator {
     }, null, 2) + '\n';
   }
 
+  /** Same name, description and body as the other assistants' workflow skills. */
   private buildSkill(cmd: WorkflowCommand): string {
-    const skillName = this.skillName(cmd);
-    const legacyCommand = `/${cmd.name}`;
-    const codexCommand = `/${skillName}`;
-    const description = `Use this for the aicgen ${legacyCommand} lifecycle step in Codex. Invoke as ${codexCommand}; also respond when the user asks for ${legacyCommand}.`;
+    const description = `${cmd.description} Runs the aicgen /${cmd.name} SDLC step.`.slice(0, 300);
 
     return `---
-name: ${skillName}
+name: ${this.skillName(cmd)}
 description: ${JSON.stringify(description)}
 ---
 
-# ${codexCommand}
-
-Use this skill when the user asks for \`${codexCommand}\` or the legacy aicgen \`${legacyCommand}\` lifecycle step.
-
-Follow the workflow definition below. Keep artifacts in the user's project, preserve existing user changes, and apply the command's preconditions before doing work.
-
-## Workflow Definition
-
-# ${legacyCommand}
+# /${cmd.name}
 
 ${cmd.description}
 
@@ -255,7 +246,7 @@ ${skill.body.map(item => `- ${item}`).join('\n')}
   }
 
   private skillName(cmd: WorkflowCommand): string {
-    return `aicgen-${cmd.name}`;
+    return workflowSkillName(cmd.name);
   }
 }
 

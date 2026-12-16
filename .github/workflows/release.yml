@@ -325,6 +325,20 @@ jobs:
             - Projects configured with 2.0.0 keep working; changing the profile removes the files the new profile no longer produces.
             - Requires Node.js 22 or newer when installed from npm.
 
+            ## Highlights in 2.0.1
+
+            - SDLC workflow commands are now `/acg-spec`, `/acg-research`, `/acg-plan`, `/acg-build`, `/acg-check` and `/acg-ship` on Claude Code, Copilot, Antigravity and Codex, so they no longer clash with built-in commands such as `/plan` or `/ship`.
+            - Claude Code workflows ship as skills (`.claude/skills/acg-*`); re-running `aicgen init` removes the previously generated command files.
+
+            ## Highlights in 2.0.0
+
+            - Context-budgeted output: always-on files hold only commands and a guideline index; guidelines load as path-scoped rules or on-demand skills.
+            - Full Rust support: nine guidelines for the 2024 edition, Cargo project analysis, cargo permissions and reviewers.
+            - Valid, current output for Claude Code (hooks, rules, skills), GitHub Copilot (custom agents, skills, guard hook), Antigravity (`.agents/` rules and skills) and Codex (`AGENTS.md`, skills, portable plugin).
+            - Re-running `aicgen init` migrates 1.x output and never touches your own files.
+            - New security guidelines for supply chain and AI-assisted development; tooling guidelines for TypeScript, Python, Go, Java, C#, Ruby, Kotlin and PHP.
+            - Requires Node.js 22 or newer when installed from npm.
+
             ## Installation
 
             ### Windows

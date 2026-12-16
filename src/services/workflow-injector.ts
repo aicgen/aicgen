@@ -3,6 +3,7 @@ import { homedir } from 'os';
 import { join } from 'path';
 import { AIAssistant } from '../models/project.js';
 import { EMBEDDED_SDLC_CONTENT } from '../embedded-data.js';
+import { WORKFLOW_PREFIX, workflowSkillName } from './workflow-names.js';
 
 export interface GeneratedFile {
   path: string;
@@ -77,15 +78,13 @@ export class WorkflowInjector {
 
   generateWorkflowFiles(assistant: AIAssistant): GeneratedFile[] {
     switch (assistant) {
-      case 'claude-code':
-        return this.commands.map(cmd => ({
-          path: `.claude/commands/${cmd.name}.md`,
-          content: this.formatClaudeCommand(cmd),
-          type: 'workflow' as const,
-        }));
-
       // Skills are the portable, supported way to ship reusable workflows: Copilot has
       // deprecated prompt files and Antigravity has deprecated workflows in favour of them.
+      // Claude Code merged custom commands into skills, and bare names such as /plan or /ship
+      // clash with built-in or user commands, so every assistant gets the namespaced acg-* name.
+      case 'claude-code':
+        return this.generateWorkflowSkillFiles('.claude/skills');
+
       case 'copilot':
         return this.generateWorkflowSkillFiles('.github/skills');
 
@@ -100,8 +99,8 @@ export class WorkflowInjector {
     }
   }
 
-  /** `prefix` is 'aicgen-' for skill-based workflows, which are invoked as /aicgen-spec. */
-  buildWorkflowSummary(prefix = ''): string {
+  /** `prefix` is WORKFLOW_PREFIX for skill-based workflows, which are invoked as /acg-spec. */
+  buildWorkflowSummary(prefix = WORKFLOW_PREFIX): string {
     const flow = this.commands.map(cmd => `\`/${prefix}${cmd.name}\``).join(' → ');
     const bullets = this.commands
       .map(cmd => `- \`/${prefix}${cmd.name}\` — ${cmd.description}`)
@@ -118,64 +117,10 @@ ${bullets}
 `;
   }
 
-  buildCodexWorkflowSummary(): string {
-    const flow = this.commands.map(cmd => `\`/aicgen-${cmd.name}\``).join(' → ');
-    const bullets = this.commands
-      .map(cmd => `- \`/aicgen-${cmd.name}\` — ${cmd.description} (legacy aicgen \`/${cmd.name}\`)`)
-      .join('\n');
-
-    return `## Workflows
-
-Use the project-local \`aicgen-sdlc\` Codex plugin for structured SDLC delivery:
-
-Flow: ${flow}
-
-${bullets}
-
-`;
-  }
-
-  buildWorkflowSection(): string {
-    const commandDocs = this.commands
-      .map(cmd => `### /${cmd.name}\n${cmd.description}\n\n${cmd.content}`)
-      .join('\n\n---\n\n');
-
-    return `## SDLC Workflows
-
-The following slash commands guide you through a structured SDLC. Always start with \`/spec\` and follow the flow: \`/spec\` → \`/research\` → \`/plan\` → \`/build\` → \`/check\` → \`/ship\`.
-
-All spec and plan artifacts are saved to the \`docs/\` directory (created automatically if it does not exist).
-
-${commandDocs}`;
-  }
-
-  buildCodexWorkflowSection(): string {
-    const flow = this.commands.map(cmd => `\`/aicgen-${cmd.name}\``).join(' → ');
-    const commandDocs = this.commands
-      .map(cmd => `### /aicgen-${cmd.name} (aicgen /${cmd.name})\n${cmd.description}\n\n${cmd.content}`)
-      .join('\n\n---\n\n');
-
-    return `## SDLC Workflows
-
-The project-local \`aicgen-sdlc\` Codex plugin provides these lifecycle skills. Use the namespaced commands in Codex to avoid conflicts with built-in Codex commands such as \`/plan\`.
-
-Flow: ${flow}
-
-Legacy aicgen command names such as \`/spec\`, \`/research\`, and \`/plan\` refer to the same lifecycle steps, but Codex users should invoke the namespaced \`/aicgen-*\` commands.
-
-All spec and plan artifacts are saved to the \`docs/\` directory (created automatically if it does not exist).
-
-${commandDocs}`;
-  }
-
-  private formatClaudeCommand(cmd: WorkflowCommand): string {
-    return `# /${cmd.name}\n\n${cmd.description}\n\n${cmd.content}\n`;
-  }
-
   /** Workflow skills: one folder per command; invoked explicitly, never auto-selected by the model. */
   generateWorkflowSkillFiles(dir: string): GeneratedFile[] {
     return this.commands.map(cmd => {
-      const name = `aicgen-${cmd.name}`;
+      const name = workflowSkillName(cmd.name);
       const description = `${cmd.description} Runs the aicgen /${cmd.name} SDLC step.`.slice(0, 300);
       return {
         path: `${dir}/${name}/SKILL.md`,

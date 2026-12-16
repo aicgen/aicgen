@@ -23,6 +23,10 @@ chmod 755 %{buildroot}/usr/bin/aicgen
 - Select several languages, architectures, project types and datasources
 - Add --language and --architecture options; per-language commands, examples and rule scoping
 
+* Mon Nov 30 2026 Lahiru Sandaruwan <lpsandaruwan@gmail.com> - 2.0.1
+- Rename the SDLC workflow commands to /acg-spec, /acg-research, /acg-plan, /acg-build, /acg-check and /acg-ship on every assistant so they no longer clash with built-in commands
+- Claude Code workflows are now skills (.claude/skills/acg-*) instead of .claude/commands; old generated files are removed on the next run
+
 * Tue Nov 17 2026 Lahiru Sandaruwan <lpsandaruwan@gmail.com> - 2.0.0
 - Context-budgeted output: path-scoped rules and on-demand skills instead of inlined guidelines
 - Full Rust guideline set and Cargo project analysis

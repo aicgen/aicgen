@@ -92,11 +92,23 @@ describe('WorkflowInjector', () => {
       expect(files).toHaveLength(6);
     });
 
-    it('should place files at .claude/commands/{name}.md', () => {
+    it('should ship namespaced skills so /ship, /plan and friends cannot clash with built-ins', () => {
       const files = injector.generateWorkflowFiles('claude-code');
-      expect(files[0].path).toBe('.claude/commands/spec.md');
-      expect(files[1].path).toBe('.claude/commands/research.md');
-      expect(files[5].path).toBe('.claude/commands/ship.md');
+      expect(files.map(f => f.path)).toEqual([
+        '.claude/skills/acg-spec/SKILL.md',
+        '.claude/skills/acg-research/SKILL.md',
+        '.claude/skills/acg-plan/SKILL.md',
+        '.claude/skills/acg-build/SKILL.md',
+        '.claude/skills/acg-check/SKILL.md',
+        '.claude/skills/acg-ship/SKILL.md',
+      ]);
+    });
+
+    it('should write user-invoked skill frontmatter whose name matches the folder', () => {
+      for (const file of injector.generateWorkflowFiles('claude-code')) {
+        const folder = file.path.split('/')[2];
+        expect(file.content).toMatch(new RegExp(`^---\\nname: ${folder}\\ndescription: ".+"\\ndisable-model-invocation: true\\n---\\n`));
+      }
     });
 
     it('should mark files as type workflow', () => {
@@ -114,12 +126,12 @@ describe('WorkflowInjector', () => {
     it('should return one skill per command instead of prompt files or an always-on instruction file', () => {
       const files = injector.generateWorkflowFiles('copilot');
       expect(files.map(f => f.path)).toEqual([
-        '.github/skills/aicgen-spec/SKILL.md',
-        '.github/skills/aicgen-research/SKILL.md',
-        '.github/skills/aicgen-plan/SKILL.md',
-        '.github/skills/aicgen-build/SKILL.md',
-        '.github/skills/aicgen-check/SKILL.md',
-        '.github/skills/aicgen-ship/SKILL.md',
+        '.github/skills/acg-spec/SKILL.md',
+        '.github/skills/acg-research/SKILL.md',
+        '.github/skills/acg-plan/SKILL.md',
+        '.github/skills/acg-build/SKILL.md',
+        '.github/skills/acg-check/SKILL.md',
+        '.github/skills/acg-ship/SKILL.md',
       ]);
     });
 
@@ -172,28 +184,19 @@ describe('WorkflowInjector', () => {
       expect(files).toHaveLength(6);
     });
 
-    it('should place workflow skills at .agents/skills/aicgen-{name}/SKILL.md', () => {
+    it('should place workflow skills at .agents/skills/acg-{name}/SKILL.md', () => {
       const files = injector.generateWorkflowFiles('antigravity');
-      expect(files[0].path).toBe('.agents/skills/aicgen-spec/SKILL.md');
-      expect(files[5].path).toBe('.agents/skills/aicgen-ship/SKILL.md');
+      expect(files[0].path).toBe('.agents/skills/acg-spec/SKILL.md');
+      expect(files[5].path).toBe('.agents/skills/acg-ship/SKILL.md');
     });
   });
 
-  describe('buildWorkflowSection', () => {
-    it('should return a markdown string with all 6 commands', () => {
-      const section = injector.buildWorkflowSection();
-      expect(section).toContain('## SDLC Workflows');
-      expect(section).toContain('/spec');
-      expect(section).toContain('/ship');
-    });
-  });
-
-  describe('buildCodexWorkflowSection', () => {
-    it('should return namespaced Codex workflow commands', () => {
-      const section = injector.buildCodexWorkflowSection();
-      expect(section).toContain('/aicgen-spec');
-      expect(section).toContain('/aicgen-plan');
-      expect(section).toContain('Legacy aicgen');
+  describe('buildWorkflowSummary', () => {
+    it('should list the namespaced acg-* commands by default', () => {
+      const summary = injector.buildWorkflowSummary();
+      expect(summary).toContain('`/acg-ship`');
+      expect(summary).not.toContain('`/ship`');
+      expect(summary).not.toContain('aicgen-');
     });
   });
 

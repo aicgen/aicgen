@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/license-MIT-purple" alt="License" />
   <img src="https://img.shields.io/badge/bun-%3E%3D1.0.0-cyan" alt="Bun" />
   <img src="https://img.shields.io/github/actions/workflow/status/aicgen/aicgen/test.yml?branch=main&label=tests" alt="Tests" />
-  <img src="https://img.shields.io/badge/tests-484-brightgreen" alt="Tests" />
+  <img src="https://img.shields.io/badge/tests-487-brightgreen" alt="Tests" />
 </p>
 
 ---
@@ -24,8 +24,8 @@
 - **📚 116 Guidelines** - Organized into 12 categories (Language, Architecture, Testing, Security, etc.)
 - **🎨 Interactive CLI** - Professional wizard with smart defaults and back navigation
 - **⚡ Agentic Profiles** - Three progressive levels: `basic`, `standard`, and `full`
-- **🔁 SDLC Workflows** - `/spec`, `/research`, `/plan`, `/build`, `/check`, and `/ship`
-- **🧩 Codex SDLC Plugin** - Project-local `aicgen-sdlc` plugin with namespaced `/aicgen-*` skills
+- **🔁 SDLC Workflows** - `/acg-spec`, `/acg-research`, `/acg-plan`, `/acg-build`, `/acg-check`, and `/acg-ship` (namespaced so they never clash with built-in assistant commands)
+- **🧩 Codex SDLC Plugin** - Project-local `aicgen-sdlc` plugin with namespaced `/acg-*` skills
 - **🏗️ Architecture Aware** - Supports Microservices, Modular Monoliths, Hexagonal, and more, and several at once
 - **🌐 Polyglot Projects** - Select several languages, architectures, project types and datasources
 - **📦 Zero External Dependencies** - All guideline data is embedded in the binary
@@ -175,8 +175,7 @@ CLAUDE.md                      # Concise instructions (index + commands)
 ├── rules/                     # Path-scoped guidelines (paths: globs)
 │   ├── rust-basics.md
 │   └── ...
-├── skills/aicgen-*/SKILL.md   # On-demand guidelines (+ full profile review skills)
-├── commands/                  # Standard+ SDLC slash commands
+├── skills/aicgen-*/SKILL.md   # On-demand guidelines, review skills, and Standard+ SDLC workflows (/acg-spec ... /acg-ship)
 └── agents/                    # Full profile sub-agents
 ```
 
@@ -185,9 +184,8 @@ CLAUDE.md                      # Concise instructions (index + commands)
 .github/
 ├── copilot-instructions.md    # Concise instructions
 ├── instructions/*.instructions.md   # Scoped guidelines (applyTo globs)
-├── skills/aicgen-*/SKILL.md   # On-demand guidelines
-├── prompts/                   # Standard+ reusable prompt files
-└── chatmodes/                 # Full profile VS Code chat modes
+├── skills/aicgen-*/SKILL.md   # On-demand guidelines + Standard+ SDLC workflow skills (/acg-spec ... /acg-ship)
+└── agents/                    # Full profile custom agents
 ```
 
 ### For Antigravity
@@ -197,7 +195,7 @@ AGENTS.md                      # Commands and guideline index (read natively)
 ├── rules/
 │   ├── aicgen-instructions.md # Always-on role (trigger: always_on)
 │   └── aicgen-*.md            # trigger: glob or model_decision, split below 24,000 bytes
-└── workflows/                 # Standard+ workflows (deprecated by Antigravity but still supported)
+└── skills/aicgen-*/SKILL.md   # Standard+ SDLC workflow skills (/acg-spec ... /acg-ship)
 ```
 
 ### For Codex

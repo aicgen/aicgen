@@ -7,11 +7,11 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.1.0-cyan" alt="Version" />
+  <img src="https://img.shields.io/badge/version-2.1.1-cyan" alt="Version" />
   <img src="https://img.shields.io/badge/license-MIT-purple" alt="License" />
   <img src="https://img.shields.io/badge/bun-%3E%3D1.0.0-cyan" alt="Bun" />
   <img src="https://img.shields.io/github/actions/workflow/status/aicgen/aicgen/test.yml?branch=main&label=tests" alt="Tests" />
-  <img src="https://img.shields.io/badge/tests-487-brightgreen" alt="Tests" />
+  <img src="https://img.shields.io/badge/tests-503-brightgreen" alt="Tests" />
 </p>
 
 ---
@@ -123,7 +123,7 @@ bun run start init
 
 aicgen uses a **modular guideline architecture** with **116 guidelines** organized into **12 categories**. Release builds embed content from the `data/` submodule, or from `AICGEN_DATA_DIR` when developing against a sibling `aicgen-data` checkout.
 
-**Release 2.1.0 stats:**
+**Release 2.1.1 stats:**
 
 | Metric | Count |
 |--------|-------|

@@ -1,5 +1,5 @@
 Name:       aicgen
-Version:    2.1.0
+Version:    2.1.1
 Release:    1%{?dist}
 Summary:    AI Config Generator
 License:    MIT
@@ -19,6 +19,10 @@ chmod 755 %{buildroot}/usr/bin/aicgen
 /usr/bin/aicgen
 
 %changelog
+* Wed Dec 16 2026 Lahiru Sandaruwan <lpsandaruwan@gmail.com> - 2.1.1
+- Use the /acg-* command names inside the generated workflow skills (heading, description and body)
+- aicgen stats lists the /acg-* workflows and the datasource breakdown
+
 * Tue Dec 15 2026 Lahiru Sandaruwan <lpsandaruwan@gmail.com> - 2.1.0
 - Select several languages, architectures, project types and datasources
 - Add --language and --architecture options; per-language commands, examples and rule scoping

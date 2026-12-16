@@ -316,6 +316,11 @@ jobs:
           prerelease: false
           generate_release_notes: true
           body: |
+            ## Highlights in 2.1.1
+
+            - The generated workflow skills now use the `/acg-*` names everywhere (heading, description and the commands they point to), instead of the bare `/spec`, `/plan` and `/ship` that clash with built-in commands.
+            - `aicgen stats` lists the `/acg-*` workflows and the guideline counts per datasource.
+
             ## Highlights in 2.1.0
 
             - Projects that mix languages or architectures: select several languages, architectures, project types and datasources (for example TypeScript and Python, or hexagonal and event-driven).

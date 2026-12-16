@@ -1,6 +1,9 @@
 import chalk from 'chalk';
 import { GuidelineLoader } from '../services/guideline-loader';
 import { WorkflowInjector } from '../services/workflow-injector';
+import { workflowSkillName } from '../services/workflow-names';
+
+const COMMAND_COLUMN_WIDTH = 14;
 
 export async function statsCommand() {
   console.log(chalk.blue.bold('\n📊 aicgen Statistics\n'));
@@ -16,7 +19,8 @@ export async function statsCommand() {
   console.log(chalk.cyan('Total Guidelines:'), chalk.white(stats.totalGuidelines));
   console.log(chalk.cyan('SDLC Workflows:  '), chalk.white(workflows.length));
   workflows.forEach(w => {
-    console.log(`   ${chalk.gray(('/' + w.name).padEnd(12))} ${chalk.dim(w.description)}`);
+    const command = '/' + workflowSkillName(w.name);
+    console.log(`   ${chalk.gray(command.padEnd(COMMAND_COLUMN_WIDTH))} ${chalk.dim(w.description)}`);
   });
 
   console.log(chalk.cyan('\n📋 By Language:'));
@@ -38,6 +42,13 @@ export async function statsCommand() {
     .sort((a, b) => b[1] - a[1])
     .forEach(([arch, count]) => {
       console.log(`   ${chalk.gray(arch.padEnd(20))} ${chalk.white(count)}`);
+    });
+
+  console.log(chalk.cyan('\n🗄️  By Datasource:'));
+  Object.entries(stats.byDatasource)
+    .sort((a, b) => b[1] - a[1])
+    .forEach(([datasource, count]) => {
+      console.log(`   ${chalk.gray(datasource.padEnd(20))} ${chalk.white(count)}`);
     });
 
   console.log(chalk.cyan('\n📚 By Category:'));

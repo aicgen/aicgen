@@ -121,14 +121,14 @@ export class CodexPluginGenerator {
 
   /** Same name, description and body as the other assistants' workflow skills. */
   private buildSkill(cmd: WorkflowCommand): string {
-    const description = `${cmd.description} Runs the aicgen /${cmd.name} SDLC step.`.slice(0, 300);
+    const description = `${cmd.description} Runs the aicgen /${this.skillName(cmd)} SDLC step.`.slice(0, 300);
 
     return `---
 name: ${this.skillName(cmd)}
 description: ${JSON.stringify(description)}
 ---
 
-# /${cmd.name}
+# /${this.skillName(cmd)}
 
 ${cmd.description}
 

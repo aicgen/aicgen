@@ -3,7 +3,7 @@ import { homedir } from 'os';
 import { join } from 'path';
 import { AIAssistant } from '../models/project.js';
 import { EMBEDDED_SDLC_CONTENT } from '../embedded-data.js';
-import { WORKFLOW_PREFIX, workflowSkillName } from './workflow-names.js';
+import { WORKFLOW_PREFIX, qualifyLifecycleReferences, workflowSkillName } from './workflow-names.js';
 
 export interface GeneratedFile {
   path: string;
@@ -66,7 +66,11 @@ export class WorkflowInjector {
         .replace(/\n---\s*$/, '')
         .trim();
 
-      commands.push({ name, description, content: body });
+      commands.push({
+        name,
+        description: qualifyLifecycleReferences(description),
+        content: qualifyLifecycleReferences(body),
+      });
     }
 
     return commands;
@@ -121,10 +125,10 @@ ${bullets}
   generateWorkflowSkillFiles(dir: string): GeneratedFile[] {
     return this.commands.map(cmd => {
       const name = workflowSkillName(cmd.name);
-      const description = `${cmd.description} Runs the aicgen /${cmd.name} SDLC step.`.slice(0, 300);
+      const description = `${cmd.description} Runs the aicgen /${name} SDLC step.`.slice(0, 300);
       return {
         path: `${dir}/${name}/SKILL.md`,
-        content: `---\nname: ${name}\ndescription: ${JSON.stringify(description)}\ndisable-model-invocation: true\n---\n\n# /${cmd.name}\n\n${cmd.description}\n\n${cmd.content}\n`,
+        content: `---\nname: ${name}\ndescription: ${JSON.stringify(description)}\ndisable-model-invocation: true\n---\n\n# /${name}\n\n${cmd.description}\n\n${cmd.content}\n`,
         type: 'workflow' as const,
       };
     });

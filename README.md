@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/license-MIT-purple" alt="License" />
   <img src="https://img.shields.io/badge/bun-%3E%3D1.0.0-cyan" alt="Bun" />
   <img src="https://img.shields.io/github/actions/workflow/status/aicgen/aicgen/test.yml?branch=main&label=tests" alt="Tests" />
-  <img src="https://img.shields.io/badge/tests-502-brightgreen" alt="Tests" />
+  <img src="https://img.shields.io/badge/tests-503-brightgreen" alt="Tests" />
 </p>
 
 ---

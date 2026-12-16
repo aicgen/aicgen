@@ -280,6 +280,7 @@ export class GuidelineLoader {
     byLanguage: Record<string, number>;
     byLevel: Record<string, number>;
     byArchitecture: Record<string, number>;
+    byDatasource: Record<string, number>;
     byCategory: Record<string, number>;
     byTag: Record<string, number>;
   } {
@@ -288,6 +289,7 @@ export class GuidelineLoader {
       byLanguage: {} as Record<string, number>,
       byLevel: {} as Record<string, number>,
       byArchitecture: {} as Record<string, number>,
+      byDatasource: {} as Record<string, number>,
       byCategory: {} as Record<string, number>,
       byTag: {} as Record<string, number>
     };
@@ -315,6 +317,14 @@ export class GuidelineLoader {
         }
       } else {
         stats.byArchitecture['all'] = (stats.byArchitecture['all'] || 0) + 1;
+      }
+
+      if (mapping.datasources) {
+        for (const datasource of mapping.datasources) {
+          stats.byDatasource[datasource] = (stats.byDatasource[datasource] || 0) + 1;
+        }
+      } else {
+        stats.byDatasource['all'] = (stats.byDatasource['all'] || 0) + 1;
       }
 
       const category = mapping.category || 'General';

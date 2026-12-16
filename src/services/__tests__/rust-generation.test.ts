@@ -19,12 +19,12 @@ jest.mock('../guideline-loader', () => ({
 
 const SELECTION = {
   assistant: 'claude-code' as const,
-  language: 'rust' as const,
+  languages: ['rust' as const],
   level: 'full' as const,
-  architecture: 'layered' as const,
-  projectType: 'cli' as const,
+  architectures: ['layered' as const],
+  projectTypes: ['cli' as const],
   projectName: 'rust-app',
-  datasource: 'none' as const,
+  datasources: ['none' as const],
 };
 
 const IDS = ['rust-basics', 'rust-testing', 'security-secrets', 'architecture-layered'];
@@ -105,7 +105,7 @@ describe('Rust generation', () => {
   });
 
   it('keeps TypeScript output unchanged', async () => {
-    const files = await writer.generateFiles('claude-code', IDS, { ...SELECTION, language: 'typescript' }, '/tmp/ts-app');
+    const files = await writer.generateFiles('claude-code', IDS, { ...SELECTION, languages: ['typescript' as const] }, '/tmp/ts-app');
     const claudeMd = find(files, 'CLAUDE.md')!.content;
     const checker = find(files, '.claude/agents/guideline-checker.md')!.content;
     const settings = JSON.parse(find(files, '.claude/settings.json')!.content);
@@ -119,15 +119,15 @@ describe('Rust generation', () => {
 describe('language profiles', () => {
   it('falls back to the package.json hints for languages without a profile', () => {
     expect(getLanguageProfile('java').commands).toBeUndefined();
-    expect(quickReferenceLines('java')).toEqual([
+    expect(quickReferenceLines(['java'])).toEqual([
       '- Run tests: Check package.json scripts',
       '- Build: Check package.json scripts',
     ]);
-    expect(commandsSection('java')).toContain('npm test');
+    expect(commandsSection(['java'])).toContain('npm test');
   });
 
   it('describes Rust commands, including the nextest doc-test caveat', () => {
-    const lines = quickReferenceLines('rust').join('\n');
+    const lines = quickReferenceLines(['rust']).join('\n');
 
     expect(lines).toContain('`cargo test --workspace --all-features`');
     expect(lines).toContain('cargo test --workspace --doc');

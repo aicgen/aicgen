@@ -24,7 +24,7 @@ describe('context budgets with the embedded guideline data', () => {
       it(`${assistant} / rust / ${level}: no hard-limit violations, small always-on files`, async () => {
         const language: Language = 'rust';
         const ids = selectIds(language, level, 'layered');
-        const selection = { assistant, language, level, architecture: 'layered' as const, projectType: 'cli' as const, projectName: 'demo', datasource: 'none' as const };
+        const selection = { assistant, languages: [language], level, architectures: ['layered' as const], projectTypes: ['cli' as const], projectName: 'demo', datasources: ['none' as const] };
 
         const files = await (await writer).generateFiles(assistant, ids, selection, '/tmp/demo');
         const findings = (await writer).analyzeBudget(assistant, selection, files);

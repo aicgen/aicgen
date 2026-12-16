@@ -151,7 +151,7 @@ export class HookGenerator {
   generateClaudeCodeSettings(
     hooks: HookEventMap,
     level: InstructionLevel = 'standard',
-    language?: string
+    languages: readonly string[] = []
   ): string {
     // Base permissions for all levels. Bash rules use the current
     // "Bash(cmd *)" wildcard form (the older "cmd:*" suffix is deprecated).
@@ -174,7 +174,7 @@ export class HookGenerator {
     const ask = ['Write(package.json)', 'Write(.gitignore)', 'Write(.env.example)'];
     const deny = ['Read(.env*)', 'Read(secrets/**)', 'Bash(rm *)', 'Bash(sudo *)'];
 
-    if (language === 'rust') {
+    if (languages.includes('rust')) {
       baseAllow.push(
         'Bash(cargo check *)',
         'Bash(cargo build *)',

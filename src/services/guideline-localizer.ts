@@ -95,19 +95,19 @@ function hasContent(section: Section): boolean {
   return section.own.some(line => line.trim() !== '') || section.children.some(hasContent);
 }
 
-function render(section: Section, projectFamily: string, out: string[]): void {
+function render(section: Section, projectFamilies: ReadonlySet<string>, out: string[]): void {
   const title = section.heading.replace(/^#+\s+/, '').replace(/[*`]/g, '').trim();
   const headingFamily = section.level >= 2 ? HEADING_FAMILY[(title.match(LANGUAGE_HEADING)?.[1] ?? '').toLowerCase()] : undefined;
-  if (headingFamily && headingFamily !== projectFamily) return;
+  if (headingFamily && !projectFamilies.has(headingFamily)) return;
   if (section.level > 0 && !hasContent(section)) return;
 
   if (section.level > 0) out.push(section.heading);
   out.push(...section.own);
-  for (const child of section.children) render(child, projectFamily, out);
+  for (const child of section.children) render(child, projectFamilies, out);
 }
 
 /** Removes fenced code blocks written in another language (and the "...:" line introducing them). */
-function stripForeignFences(lines: string[], projectFamily: string): string[] {
+function stripForeignFences(lines: string[], projectFamilies: ReadonlySet<string>): string[] {
   const out: string[] = [];
   let skipping = false;
 
@@ -122,7 +122,7 @@ function stripForeignFences(lines: string[], projectFamily: string): string[] {
 
     if (fence) {
       const family = fenceFamily(fence[1]);
-      if (family && family !== projectFamily) {
+      if (family && !projectFamilies.has(family)) {
         skipping = true;
         // Drop the lead-in line ("Always use strict mode:" or "**Bad:**") when it only introduced this block.
         let j = out.length - 1;
@@ -160,20 +160,25 @@ function collapseBlankLines(lines: string[]): string[] {
 }
 
 /**
- * Returns the guideline body with examples for other programming languages removed.
- * Returns the original body for unknown languages or when nothing meaningful would remain.
+ * Returns the guideline body with examples for programming languages outside the project's
+ * languages removed; examples for every selected language are kept.
+ * Returns the original body when no selected language is known or nothing meaningful would remain.
  */
-export function localizeGuideline(body: string, language: string): string {
-  const projectFamily = PROJECT_FAMILY[language];
-  if (!projectFamily) return body;
+export function localizeGuideline(body: string, languages: readonly string[]): string {
+  const projectFamilies = new Set<string>();
+  for (const language of languages) {
+    const family = PROJECT_FAMILY[language];
+    if (family) projectFamilies.add(family);
+  }
+  if (projectFamilies.size === 0) return body;
 
   const lines = stripForeignFences(
-    body.split('\n').filter(line => projectFamily === 'js' || !/^- Examples below are TypeScript\b/.test(line)),
-    projectFamily
+    body.split('\n').filter(line => projectFamilies.has('js') || !/^- Examples below are TypeScript\b/.test(line)),
+    projectFamilies
   );
   const root = parseSections(dropOrphanLabels(lines));
   const rendered: string[] = [];
-  render(root, projectFamily, rendered);
+  render(root, projectFamilies, rendered);
 
   const result = collapseBlankLines(rendered).join('\n');
   const substantive = result.split('\n').filter(l => l.trim() !== '' && headingLevel(l) === 0).length;

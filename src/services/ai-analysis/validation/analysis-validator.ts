@@ -1,6 +1,27 @@
-import { AnalysisResult } from '../../ai-analysis-service';
+import { AnalysisResult } from '../analysis-result';
+import { dropExclusive } from '../../profile-selection';
 import { ValidationError, ValidationErrors } from '../../shared/errors/index';
 import { normalizeInstructionLevel } from '../../../models/profile';
+
+/**
+ * Earlier prompts and some models answer with a single value (`language`, `architecture`, ...).
+ * Turns those into the list fields so one validation path handles both.
+ */
+function upgradeSingleValues(data: Record<string, unknown>): void {
+  const upgrades: Array<[string, string]> = [
+    ['language', 'languages'],
+    ['projectType', 'projectTypes'],
+    ['datasource', 'datasources'],
+    ['architecture', 'architectures'],
+  ];
+
+  for (const [single, plural] of upgrades) {
+    if (data[plural] === undefined && data[single] !== undefined) {
+      data[plural] = [data[single]];
+    }
+    delete data[single];
+  }
+}
 
 /**
  * Validator for AI analysis results
@@ -62,57 +83,15 @@ export class AnalysisValidator {
 
     const data = result as Record<string, unknown>;
 
-    // Validate language
-    if (!data.language || typeof data.language !== 'string') {
-      errors.push({ field: 'language', message: 'Language is required and must be a string' });
-    } else if (!this.validLanguages.has(data.language)) {
-      errors.push({
-        field: 'language',
-        message: `Invalid language: ${data.language}. Must be one of: ${Array.from(this.validLanguages).join(', ')}`
-      });
-    }
+    upgradeSingleValues(data);
 
-    // Validate projectType
-    if (!data.projectType || typeof data.projectType !== 'string') {
-      errors.push({ field: 'projectType', message: 'Project type is required and must be a string' });
-    } else if (!this.validProjectTypes.has(data.projectType)) {
-      errors.push({
-        field: 'projectType',
-        message: `Invalid project type: ${data.projectType}. Must be one of: ${Array.from(this.validProjectTypes).join(', ')}`
-      });
-    }
+    // Validate languages, project types and datasources: non-empty lists of known values
+    data.languages = this.validateList('languages', 'language', data.languages, this.validLanguages, errors);
+    data.projectTypes = this.validateList('projectTypes', 'project type', data.projectTypes, this.validProjectTypes, errors);
+    data.datasources = this.validateList('datasources', 'datasource', data.datasources, this.validDatasources, errors);
 
-    // Validate architecture
-    if (!data.architecture || typeof data.architecture !== 'object') {
-      errors.push({ field: 'architecture', message: 'Architecture is required and must be an object' });
-    } else {
-      const arch = data.architecture as Record<string, unknown>;
-
-      if (!arch.pattern || typeof arch.pattern !== 'string') {
-        errors.push({ field: 'architecture.pattern', message: 'Architecture pattern is required and must be a string' });
-      } else if (!this.validArchitectures.has(arch.pattern)) {
-        errors.push({
-          field: 'architecture.pattern',
-          message: `Invalid architecture: ${arch.pattern}. Must be one of: ${Array.from(this.validArchitectures).join(', ')}`
-        });
-      }
-
-      if (typeof arch.confidence !== 'number') {
-        errors.push({ field: 'architecture.confidence', message: 'Confidence must be a number' });
-      } else if (arch.confidence < 0 || arch.confidence > 1) {
-        errors.push({ field: 'architecture.confidence', message: 'Confidence must be between 0 and 1' });
-      }
-    }
-
-    // Validate datasource
-    if (!data.datasource || typeof data.datasource !== 'string') {
-      errors.push({ field: 'datasource', message: 'Datasource is required and must be a string' });
-    } else if (!this.validDatasources.has(data.datasource)) {
-      errors.push({
-        field: 'datasource',
-        message: `Invalid datasource: ${data.datasource}. Must be one of: ${Array.from(this.validDatasources).join(', ')}`
-      });
-    }
+    // Validate architectures: a non-empty list of { pattern, confidence }
+    data.architectures = this.validateArchitectures(data.architectures, errors);
 
     // Validate level
     if (!data.level || typeof data.level !== 'string') {
@@ -164,6 +143,74 @@ export class AnalysisValidator {
     if (errors.length > 0) {
       throw new ValidationErrors(errors);
     }
+  }
+
+  /** Checks a list of known string values and removes duplicates and the "unspecified" value when others are present. */
+  private validateList(
+    field: 'languages' | 'projectTypes' | 'datasources',
+    label: string,
+    value: unknown,
+    valid: ReadonlySet<string>,
+    errors: Array<{ field: string; message: string }>
+  ): unknown {
+    if (!Array.isArray(value) || value.length === 0) {
+      errors.push({ field, message: `At least one ${label} is required and must be given as a list` });
+      return value;
+    }
+
+    const invalid = value.filter(entry => typeof entry !== 'string' || !valid.has(entry));
+    if (invalid.length > 0) {
+      errors.push({
+        field,
+        message: `Invalid ${label}: ${invalid.map(String).join(', ')}. Must be one of: ${Array.from(valid).join(', ')}`
+      });
+      return value;
+    }
+
+    return dropExclusive(field, value as never[]);
+  }
+
+  private validateArchitectures(value: unknown, errors: Array<{ field: string; message: string }>): unknown {
+    if (!Array.isArray(value) || value.length === 0) {
+      errors.push({ field: 'architectures', message: 'At least one architecture is required and must be given as a list' });
+      return value;
+    }
+
+    const found: Array<{ pattern: string; confidence: number }> = [];
+    const errorCount = errors.length;
+
+    value.forEach((entry, index) => {
+      const field = `architectures[${index}]`;
+      if (typeof entry !== 'object' || entry === null) {
+        errors.push({ field, message: 'Each architecture must be an object with a pattern and a confidence' });
+        return;
+      }
+
+      const { pattern, confidence } = entry as Record<string, unknown>;
+      if (typeof pattern !== 'string' || !pattern) {
+        errors.push({ field: `${field}.pattern`, message: 'Architecture pattern is required and must be a string' });
+      } else if (!this.validArchitectures.has(pattern)) {
+        errors.push({
+          field: `${field}.pattern`,
+          message: `Invalid architecture: ${pattern}. Must be one of: ${Array.from(this.validArchitectures).join(', ')}`
+        });
+      }
+
+      if (typeof confidence !== 'number') {
+        errors.push({ field: `${field}.confidence`, message: 'Confidence must be a number' });
+      } else if (confidence < 0 || confidence > 1) {
+        errors.push({ field: `${field}.confidence`, message: 'Confidence must be between 0 and 1' });
+      }
+
+      if (typeof pattern === 'string' && typeof confidence === 'number' && !found.some(item => item.pattern === pattern)) {
+        found.push({ pattern, confidence });
+      }
+    });
+
+    if (errors.length > errorCount) return value;
+
+    const patterns = dropExclusive('architectures', found.map(item => item.pattern) as never[]);
+    return found.filter(item => patterns.includes(item.pattern as never));
   }
 
   /**

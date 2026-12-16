@@ -29,12 +29,17 @@ export type ArchitectureType =
   | 'other';
 export type DatasourceType = 'sql' | 'nosql' | 'none';
 
+/**
+ * A project profile. Languages, architectures, project types and datasources can each
+ * hold several values (all non-empty); languages are equal peers with no primary one.
+ * Use `normalizeSelection` to build one from single values.
+ */
 export interface ProfileSelection {
   assistant: AIAssistant;
-  language: Language;
+  languages: Language[];
   level: InstructionLevel;
-  architecture: ArchitectureType;
-  projectType: ProjectType;
+  architectures: ArchitectureType[];
+  projectTypes: ProjectType[];
   projectName: string;
-  datasource: DatasourceType;
+  datasources: DatasourceType[];
 }

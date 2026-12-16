@@ -316,6 +316,15 @@ jobs:
           prerelease: false
           generate_release_notes: true
           body: |
+            ## Highlights in 2.1.0
+
+            - Projects that mix languages or architectures: select several languages, architectures, project types and datasources (for example TypeScript and Python, or hexagonal and event-driven).
+            - New `-l/--language` and `--architecture` options for `aicgen init`, comma-separated or repeated.
+            - Per-language output: each language's commands in `AGENTS.md`, examples kept for every selected language, and language-specific rules that load only for their own files.
+            - AI project analysis can suggest several languages, architectures, project types and datasources.
+            - Projects configured with 2.0.0 keep working; changing the profile removes the files the new profile no longer produces.
+            - Requires Node.js 22 or newer when installed from npm.
+
             ## Highlights in 2.0.1
 
             - SDLC workflow commands are now `/acg-spec`, `/acg-research`, `/acg-plan`, `/acg-build`, `/acg-check` and `/acg-ship` on Claude Code, Copilot, Antigravity and Codex, so they no longer clash with built-in commands such as `/plan` or `/ship`.

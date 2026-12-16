@@ -47,7 +47,7 @@ async function walk(root: string, dir = ''): Promise<string[]> {
 }
 
 const selection = (assistant: AIAssistant, level: InstructionLevel): ProfileSelection => ({
-  assistant, language: 'rust', level, architecture: 'layered', projectType: 'cli', projectName: 'demo', datasource: 'none',
+  assistant, languages: ['rust'], level, architectures: ['layered'], projectTypes: ['cli'], projectName: 'demo', datasources: ['none'],
 });
 
 describe('changing the profile', () => {
@@ -67,6 +67,23 @@ describe('changing the profile', () => {
     expect(result.removed!.length).toBeGreaterThan(0);
     expect(await walk(changed)).toEqual(await walk(clean));
     expect(await readFile(join(changed, 'Cargo.toml'), 'utf-8')).toContain('demo');
+  });
+
+  it.each(ASSISTANTS)('%s: adding then removing a language equals a clean run of the final profile', async assistant => {
+    const generator = await createGenerator();
+    const changed = await newProject();
+    const clean = await newProject();
+    const rustOnly = selection(assistant, 'full');
+    const rustAndPython: ProfileSelection = { ...rustOnly, languages: ['rust', 'python'] };
+
+    await generator.generate({ projectPath: changed, selection: rustAndPython });
+    const withPython = await walk(changed);
+    const result = await generator.generate({ projectPath: changed, selection: rustOnly });
+    await generator.generate({ projectPath: clean, selection: rustOnly });
+
+    expect(withPython.length).toBeGreaterThan((await walk(clean)).length);
+    expect(result.removed!.length).toBeGreaterThan(0);
+    expect(await walk(changed)).toEqual(await walk(clean));
   });
 
   it('keeps stale files the user edited and reports them', async () => {

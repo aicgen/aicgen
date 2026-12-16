@@ -14,14 +14,14 @@ interface CheckboxChoice {
 }
 
 export async function selectGuidelines(
-  language: Language,
+  languages: readonly Language[],
   level: InstructionLevel,
-  architecture: ArchitectureType,
+  architectures: readonly ArchitectureType[],
   canGoBack: boolean,
-  datasource?: DatasourceType
+  datasources?: readonly DatasourceType[]
 ): Promise<string[] | typeof BACK_VALUE> {
   const loader = await GuidelineLoader.create();
-  const categoryTree = loader.getCategoryTree(language, level, architecture, datasource);
+  const categoryTree = loader.getCategoryTree(languages, level, architectures, datasources);
 
   console.log(chalk.cyan('\n📚 Select Guidelines'));
   showCheckboxInstructions();

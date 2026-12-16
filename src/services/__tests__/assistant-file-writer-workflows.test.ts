@@ -71,12 +71,12 @@ Pre-flight wrap-up.
 
 const MOCK_SELECTION = {
   assistant: 'claude-code' as const,
-  language: 'typescript' as const,
+  languages: ['typescript' as const],
   level: 'standard' as const,
-  architecture: 'layered' as const,
-  projectType: 'backend' as const,
+  architectures: ['layered' as const],
+  projectTypes: ['api' as const],
   projectName: 'test-project',
-  datasource: 'none' as const,
+  datasources: ['none' as const],
 };
 
 describe('AssistantFileWriter — workflow injection', () => {

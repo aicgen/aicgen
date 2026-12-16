@@ -12,6 +12,7 @@ import { credentialsCommand } from './commands/credentials';
 import { showBanner } from './utils/banner';
 import { CONFIG } from './config';
 import { listAssistantDefinitions } from './services/assistant-registry.js';
+import { collectOption } from './utils/cli-options';
 
 const program = new Command();
 
@@ -30,6 +31,8 @@ program
   .alias('init')
   .description('Configure AI assistant settings (auto-detects structure)')
   .option('-a, --assistant <name>', `AI assistant (${listAssistantDefinitions().map(assistant => assistant.id).join('|')})`)
+  .option('-l, --language <list>', 'Languages, comma-separated or repeated (e.g. typescript,python)', collectOption, [])
+  .option('--architecture <list>', 'Architecture patterns, comma-separated or repeated (e.g. hexagonal,event-driven)', collectOption, [])
   .option('--analyze', 'Run deep AI analysis')
   .option('-f, --force', 'Overwrite existing configuration')
   .action(configureCommand);

@@ -10,15 +10,27 @@ import { AIAssistant, Language, ProjectType } from '../models/project';
 import { ProfileSelection, InstructionLevel, ArchitectureType, DatasourceType } from '../models/profile';
 import { showBanner } from '../utils/banner';
 import { createSummaryBox } from '../utils/formatting';
-import { LANGUAGES, PROJECT_TYPES, ARCHITECTURES, DATASOURCES } from '../constants';
 import { TimeoutError, InvalidCredentialsError, ValidationErrors } from '../services/shared/errors/index';
 import { getAssistantConfigPaths, getAssistantDefinition, listAssistantDefinitions } from '../services/assistant-registry.js';
 import { AIProviderId, getAIProviderDisplayName } from '../models/ai-provider.js';
+import { normalizeSelection, parseList } from '../services/profile-selection.js';
+import { promptArchitectures, promptDatasources, promptLanguages, promptProjectTypes } from './profile-prompts.js';
 
 interface ConfigureOptions {
   assistant?: string;
+  /** `--language` values; each entry may itself be comma-separated. */
+  language?: string[];
+  /** `--architecture` values; each entry may itself be comma-separated. */
+  architecture?: string[];
   analyze?: boolean;
   force?: boolean;
+}
+
+/** Answers given on the command line, which win over detection, AI suggestions and prompts. */
+interface PresetAnswers {
+  assistant?: AIAssistant;
+  languages?: Language[];
+  architectures?: ArchitectureType[];
 }
 
 /** Validates `--assistant` before any prompt so a typo fails immediately. */
@@ -34,6 +46,11 @@ function resolveAssistantOption(assistant: string | undefined): AIAssistant | un
 
 export async function configureCommand(options: ConfigureOptions) {
   const presetAssistant = resolveAssistantOption(options.assistant);
+  const preset: PresetAnswers = {
+    assistant: presetAssistant,
+    languages: options.language?.length ? parseList('languages', options.language) : undefined,
+    architectures: options.architecture?.length ? parseList('architectures', options.architecture) : undefined,
+  };
   showBanner();
   const projectPath = process.cwd();
   const projectName = basename(projectPath) || 'my-project';
@@ -54,10 +71,10 @@ export async function configureCommand(options: ConfigureOptions) {
 
   let finalSelection: Partial<ProfileSelection> = {
       // Don't set assistant here - will be asked later
-      language: analysisContext.metadata.language,
-      projectType: 'other',
-      architecture: 'other',
-      datasource: 'none',
+      languages: preset.languages ?? [analysisContext.metadata.language],
+      projectTypes: ['other'],
+      architectures: preset.architectures ?? ['other'],
+      datasources: ['none'],
       projectName,
       level: 'standard'
   };
@@ -141,10 +158,10 @@ export async function configureCommand(options: ConfigureOptions) {
           spinner.succeed('AI Analysis Complete');
 
           console.log('\n' + createSummaryBox('🤖 AI Suggestions', [
-                { label: 'Language', value: suggestions.language },
-                { label: 'Architecture', value: `${suggestions.architecture.pattern} (${Math.round(suggestions.architecture.confidence * 100)}%)` },
-                { label: 'Project Type', value: suggestions.projectType },
-                { label: 'Datasource', value: suggestions.datasource },
+                { label: 'Languages', value: suggestions.languages.join(', ') },
+                { label: 'Architectures', value: suggestions.architectures.map(architecture => `${architecture.pattern} (${Math.round(architecture.confidence * 100)}%)`).join(', ') },
+                { label: 'Project Types', value: suggestions.projectTypes.join(', ') },
+                { label: 'Datasources', value: suggestions.datasources.join(', ') },
                 { label: 'Instruction Level', value: suggestions.level },
                 { label: 'Testing Maturity', value: suggestions.testingMaturity },
           ]));
@@ -152,16 +169,16 @@ export async function configureCommand(options: ConfigureOptions) {
           if (await confirm({ message: 'Apply AI suggestions?', default: true })) {
               finalSelection = {
                   ...finalSelection,
-                  language: suggestions.language,
-                  projectType: suggestions.projectType,
-                  architecture: suggestions.architecture.pattern,
-                  datasource: suggestions.datasource,
+                  languages: preset.languages ?? suggestions.languages,
+                  projectTypes: suggestions.projectTypes,
+                  architectures: preset.architectures ?? suggestions.architectures.map(architecture => architecture.pattern),
+                  datasources: suggestions.datasources,
                   level: suggestions.level
               };
           } else {
               // User rejected AI suggestions - run manual wizard
               console.log(chalk.yellow('\n📝 Manual Configuration'));
-              finalSelection = await runManualWizard(analysisContext.metadata.language, projectName, presetAssistant);
+              finalSelection = await runManualWizard(analysisContext.metadata.language, projectName, preset);
           }
       } catch (e) {
           spinner.fail('AI Analysis Failed');
@@ -188,12 +205,12 @@ export async function configureCommand(options: ConfigureOptions) {
           }
 
           console.log(chalk.yellow('\n📝 Manual Configuration'));
-          finalSelection = await runManualWizard(analysisContext.metadata.language, projectName, presetAssistant);
+          finalSelection = await runManualWizard(analysisContext.metadata.language, projectName, preset);
       }
   } else {
       // Manual Fallback (Wizard)
       console.log(chalk.yellow('\n📝 Manual Configuration'));
-      finalSelection = await runManualWizard(analysisContext.metadata.language, projectName, presetAssistant);
+      finalSelection = await runManualWizard(analysisContext.metadata.language, projectName, preset);
   }
 
   if (!finalSelection.projectName || finalSelection.projectName === 'my-project') {
@@ -296,48 +313,13 @@ export async function configureCommand(options: ConfigureOptions) {
   printNextSteps(finalSelection.assistant);
 }
 
-async function runManualWizard(detectedLanguage: Language | undefined, projectName: string, presetAssistant?: AIAssistant): Promise<ProfileSelection> {
-  // Language
-  let language: Language;
-  if (detectedLanguage && detectedLanguage !== 'unknown') {
-      const useDetected = await confirm({
-          message: `Detected ${detectedLanguage}. Use this?`,
-          default: true
-      });
-      language = useDetected ? detectedLanguage : await selectLanguage();
-  } else {
-      language = await selectLanguage();
-  }
+async function runManualWizard(detectedLanguage: Language | undefined, projectName: string, preset: PresetAnswers = {}): Promise<ProfileSelection> {
+  const detected = detectedLanguage && detectedLanguage !== 'unknown' ? [detectedLanguage] : [];
 
-  // Project Type
-  const projectType = await select({
-      message: 'Select project type:',
-      choices: PROJECT_TYPES.map(pt => ({
-          value: pt.value,
-          name: pt.name,
-          description: pt.description
-      }))
-  }) as ProjectType;
-
-  // Architecture
-  const architecture = await select({
-      message: 'Select architecture pattern:',
-      choices: ARCHITECTURES.map(arch => ({
-          value: arch.value,
-          name: arch.name,
-          description: arch.description
-      }))
-  }) as ArchitectureType;
-
-  // Datasource
-  const datasource = await select({
-      message: 'Select datasource type:',
-      choices: DATASOURCES.map(ds => ({
-          value: ds.value,
-          name: ds.name,
-          description: ds.description
-      }))
-  }) as DatasourceType;
+  const languages = preset.languages ?? await promptLanguages(detected) as Language[];
+  const projectTypes = await promptProjectTypes() as ProjectType[];
+  const architectures = preset.architectures ?? await promptArchitectures() as ArchitectureType[];
+  const datasources = await promptDatasources() as DatasourceType[];
 
   // Instruction Level
   const level = await select({
@@ -350,7 +332,7 @@ async function runManualWizard(detectedLanguage: Language | undefined, projectNa
   }) as InstructionLevel;
 
   // Target Coding Assistant (skipped when --assistant was given)
-  const assistant = presetAssistant ?? await select({
+  const assistant = preset.assistant ?? await select({
       message: 'Which coding assistant will use these guidelines?',
       choices: listAssistantDefinitions().map(definition => ({
           value: definition.id,
@@ -359,25 +341,7 @@ async function runManualWizard(detectedLanguage: Language | undefined, projectNa
       }))
   }) as AIAssistant;
 
-  return {
-      assistant,
-      language,
-      projectType,
-      architecture,
-      datasource,
-      projectName,
-      level
-  };
-}
-
-async function selectLanguage(): Promise<Language> {
-  return await select({
-      message: 'Select programming language:',
-      choices: LANGUAGES.map(lang => ({
-          value: lang.value,
-          name: lang.name
-      }))
-  }) as Language;
+  return normalizeSelection({ assistant, languages, projectTypes, architectures, datasources, projectName, level });
 }
 
 function maskKey(key: string): string {

@@ -4,12 +4,13 @@ import { existsSync } from 'fs';
 import { readFile } from 'fs/promises';
 import { join } from 'path';
 import ora from 'ora';
-import { AIAssistant, Language, ProjectType } from '../models/project';
+import { AIAssistant } from '../models/project';
 import { GuidelineLoader } from '../services/guideline-loader';
 import { showBanner } from '../utils/banner';
 import { AssistantFileWriter } from '../services/assistant-file-writer';
-import { ProfileSelection, ArchitectureType, InstructionLevel } from '../models/profile';
+import { ProfileSelection } from '../models/profile';
 import { ConfigGenerator } from '../services/config-generator';
+import { parseProfileBlock } from '../services/profile-selection.js';
 import { CONFIG } from '../config.js';
 import { detectAssistant } from '../services/assistant-registry.js';
 import { buildGuidelineUnits, renderGuidelineFiles } from '../services/guideline-delivery.js';
@@ -30,9 +31,9 @@ interface CheckboxChoice {
  * exactly what is already installed.
  */
 export function buildAddableTree(loader: GuidelineLoader, config: ProfileSelection): CategoryNode[] {
-  const installed = new Set(loader.getGuidelinesForProfile(config.language, config.level, config.architecture, config.datasource));
+  const installed = new Set(loader.getGuidelinesForProfile(config.languages, config.level, config.architectures, config.datasources));
 
-  return loader.getCategoryTree(config.language, 'full', config.architecture, config.datasource)
+  return loader.getCategoryTree(config.languages, 'full', config.architectures, config.datasources)
     .map(category => {
       const guidelines = category.guidelines.filter(guideline => !installed.has(guideline.id));
       return { ...category, guidelines, count: guidelines.length };
@@ -65,9 +66,9 @@ export async function quickAddCommand() {
 
   console.log(chalk.cyan('\n📋 Current Configuration:'));
   console.log(`   Assistant: ${existingConfig.assistant}`);
-  console.log(`   Language: ${existingConfig.language}`);
+  console.log(`   Language: ${existingConfig.languages.join(', ')}`);
   console.log(`   Level: ${existingConfig.level}`);
-  console.log(`   Architecture: ${existingConfig.architecture || 'Not specified'}`);
+  console.log(`   Architecture: ${existingConfig.architectures.join(', ')}`);
 
   // Load guideline library
   const loader = await GuidelineLoader.create();
@@ -77,8 +78,8 @@ export async function quickAddCommand() {
     // Organize by category
     const categoryTree = buildAddableTree(loader, {
       ...existingConfig,
-      architecture: existingConfig.architecture || 'modular-monolith',
-      datasource: existingConfig.datasource || 'sql',
+      architectures: existingConfig.architectures,
+      datasources: existingConfig.datasources,
     });
 
     if (categoryTree.length === 0) {
@@ -133,9 +134,9 @@ export async function quickAddCommand() {
       console.log(chalk.cyan('🚀 Quick Add Guidelines\n'));
       console.log(chalk.cyan('📋 Current Configuration:'));
       console.log(`   Assistant: ${existingConfig.assistant}`);
-      console.log(`   Language: ${existingConfig.language}`);
+      console.log(`   Language: ${existingConfig.languages.join(', ')}`);
       console.log(`   Level: ${existingConfig.level}`);
-      console.log(`   Architecture: ${existingConfig.architecture || 'Not specified'}\n`);
+      console.log(`   Architecture: ${existingConfig.architectures.join(', ')}\n`);
       continue;
     }
 
@@ -175,9 +176,9 @@ export async function quickAddCommand() {
         console.log(chalk.cyan('🚀 Quick Add Guidelines\n'));
         console.log(chalk.cyan('📋 Current Configuration:'));
         console.log(`   Assistant: ${existingConfig.assistant}`);
-        console.log(`   Language: ${existingConfig.language}`);
+        console.log(`   Language: ${existingConfig.languages.join(', ')}`);
         console.log(`   Level: ${existingConfig.level}`);
-        console.log(`   Architecture: ${existingConfig.architecture || 'Not specified'}\n`);
+        console.log(`   Architecture: ${existingConfig.architectures.join(', ')}\n`);
         addModeLoop = false; // Exit inner loop, continue outer loop
         continue;
       }
@@ -208,7 +209,7 @@ export async function quickAddCommand() {
 
       try {
         if (addMode === 'append') {
-          await appendGuidelines(projectPath, assistant, validIds, loader, existingConfig.language);
+          await appendGuidelines(projectPath, assistant, validIds, loader, existingConfig.languages);
         } else {
           await regenerateConfig(projectPath, existingConfig, validIds, loader);
         }
@@ -227,19 +228,19 @@ export async function quickAddCommand() {
   }
 }
 
-async function loadExistingConfig(projectPath: string, assistant: AIAssistant): Promise<ProfileSelection> {
+export async function loadExistingConfig(projectPath: string, assistant: AIAssistant): Promise<ProfileSelection> {
   // Default fallback - get project name from path
   const pathParts = projectPath.split(/[/\\]/);
   const defaultName = pathParts[pathParts.length - 1] || 'project';
 
   const config: ProfileSelection = {
     assistant,
-    language: 'typescript',
+    languages: ['typescript'],
     level: 'standard',
-    architecture: 'modular-monolith',
-    projectType: 'web',
+    architectures: ['modular-monolith'],
+    projectTypes: ['web'],
     projectName: defaultName,
-    datasource: 'sql'
+    datasources: ['sql']
   };
 
   // 1. Detect language and name from project files using ConfigGenerator logic
@@ -247,7 +248,7 @@ async function loadExistingConfig(projectPath: string, assistant: AIAssistant): 
     const generator = await ConfigGenerator.create();
     const detected = await generator.detectProject(projectPath);
     if (detected.language !== 'unknown') {
-      config.language = detected.language;
+      config.languages = [detected.language];
     }
     config.projectName = detected.name;
   } catch {
@@ -283,33 +284,7 @@ async function loadExistingConfig(projectPath: string, assistant: AIAssistant): 
     if (filePath && existsSync(filePath)) {
       content = await readFile(filePath, 'utf-8');
 
-      // Extract Language
-      const langMatch = content.match(/Language:\*\*\s*([\w-#]+)/i) || content.match(/Language:\s*([\w-#]+)/i);
-      if (langMatch && langMatch[1]) {
-        config.language = langMatch[1].toLowerCase().trim() as Language;
-      }
-
-      // Extract Architecture
-      const archMatch = content.match(/Architecture:\*\*\s*([\w-]+)/i) || content.match(/Architecture:\s*([\w-]+)/i);
-      if (archMatch && archMatch[1]) {
-        config.architecture = archMatch[1].toLowerCase().trim() as ArchitectureType;
-      }
-
-      // Extract Type
-      const typeMatch = content.match(/Type:\*\*\s*([\w-]+)/i) || content.match(/Type:\s*([\w-]+)/i);
-      if (typeMatch && typeMatch[1]) {
-        const typeStr = typeMatch[1].toLowerCase().trim();
-        // Simple mapping verification
-        if (['web', 'api', 'cli', 'library', 'desktop', 'mobile', 'other'].includes(typeStr)) {
-          config.projectType = typeStr as ProjectType;
-        }
-      }
-
-      // Extract Level
-      const levelMatch = content.match(/Level:\*\*\s*([\w-]+)/i) || content.match(/Level:\s*([\w-]+)/i);
-      if (levelMatch && levelMatch[1]) {
-        config.level = levelMatch[1].toLowerCase().trim() as InstructionLevel;
-      }
+      Object.assign(config, parseProfileBlock(content));
     }
   } catch (err) {
     console.log(chalk.yellow(`\n⚠️  Could not parse existing config, using defaults: ${err}`));
@@ -328,9 +303,9 @@ async function appendGuidelines(
   assistant: AIAssistant,
   guidelineIds: string[],
   loader: GuidelineLoader,
-  language: string
+  languages: readonly string[]
 ): Promise<void> {
-  const units = buildGuidelineUnits(guidelineIds, loader, language);
+  const units = buildGuidelineUnits(guidelineIds, loader, languages);
   const files = renderGuidelineFiles(assistant, units);
 
   await writeFiles(files.map(file => ({ path: join(projectPath, file.path), content: file.content })));
@@ -344,10 +319,10 @@ async function regenerateConfig(
 ): Promise<void> {
   // Get existing guidelines + new ones
   const existingIds = loader.getGuidelinesForProfile(
-    existingConfig.language,
+    existingConfig.languages,
     existingConfig.level,
-    existingConfig.architecture,
-    existingConfig.datasource
+    existingConfig.architectures,
+    existingConfig.datasources
   );
 
   const allIds = [...new Set([...existingIds, ...additionalIds])];

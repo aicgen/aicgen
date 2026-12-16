@@ -1,6 +1,7 @@
 import { join } from 'path';
 import { AIAssistant } from '../models/project';
 import { ProfileSelection } from '../models/profile';
+import { formatList, formatProfileLine } from './profile-selection.js';
 import { GuidelineLoader } from './guideline-loader';
 import { HookGenerator } from './hook-generator';
 import { commandsSection, quickReferenceLines } from './language-profile.js';
@@ -24,6 +25,29 @@ function workflowAsSkill(name: string, workflow: string): string {
   const description = readFrontmatterDescription(workflow) || `Run the ${name} workflow`;
   const body = stripFrontmatter(workflow).trim();
   return `---\nname: aicgen-${name}\ndescription: ${JSON.stringify(description.slice(0, 300))}\ndisable-model-invocation: true\n---\n\n# ${name}\n\n${body}\n`;
+}
+
+/** Architectures that name a pattern ("other" means unspecified). */
+function namedArchitectures(selection: ProfileSelection): string[] {
+  return selection.architectures.filter(architecture => architecture !== 'other');
+}
+
+/**
+ * What the assistant is specialized in, for the "Role" line. One language with one
+ * architecture keeps the classic wording ("rust and layered architecture"); anything
+ * larger reads "typescript and python, following hexagonal and event-driven architectures".
+ */
+function describeRoleFocus(selection: ProfileSelection, architectureWord: ' architecture' | ''): string {
+  const languages = formatList(selection.languages);
+  const architectures = namedArchitectures(selection);
+
+  if (architectures.length === 0) return languages;
+  if (selection.languages.length === 1 && architectures.length === 1) {
+    return `${languages} and ${architectures[0]}${architectureWord}`;
+  }
+
+  const plural = architectures.length > 1 ? 's' : '';
+  return `${languages}, following ${formatList(architectures)} architecture${plural}`;
 }
 
 export class AssistantFileWriter {
@@ -55,7 +79,7 @@ export class AssistantFileWriter {
   ): Promise<GeneratedFile[]> {
     const files: GeneratedFile[] = [];
 
-    const units = buildGuidelineUnits(guidelineIds, this.guidelineLoader, selection.language);
+    const units = buildGuidelineUnits(guidelineIds, this.guidelineLoader, selection.languages);
 
     switch (assistant) {
       case 'claude-code':
@@ -102,7 +126,13 @@ export class AssistantFileWriter {
 
   /** Check generated files against context budgets (vendor limits and recommendations). */
   analyzeBudget(assistant: AIAssistant, selection: ProfileSelection, files: GeneratedFile[]): BudgetFinding[] {
-    return analyzeBudgets(assistant, selection.level, files);
+    const findings = analyzeBudgets(assistant, selection.level, files);
+    if (selection.languages.length < 2) return findings;
+
+    // Every language adds a commands section to the always-on files; say so when that is the cause.
+    return findings.map(finding => finding.kind === 'always-on' && finding.severity !== 'ok' && finding.message
+      ? { ...finding, message: `${finding.message} The ${selection.languages.length} selected languages each add a commands section; remove a language or choose a smaller level to shrink it.` }
+      : finding);
   }
 
   async writeFiles(files: GeneratedFile[]): Promise<void> {
@@ -116,9 +146,7 @@ export class AssistantFileWriter {
   ): Promise<GeneratedFile[]> {
     const files: GeneratedFile[] = [...renderGuidelineFiles('claude-code', units)];
 
-    const archDescription = selection.architecture === 'other'
-      ? ''
-      : ` and ${selection.architecture} architecture`;
+    const roleFocus = describeRoleFocus(selection, ' architecture');
 
     const workflowsSection = hasEnabledCapability('claude-code', selection.level, 'workflow-commands')
       ? this.workflowInjector.buildWorkflowSummary()
@@ -136,13 +164,13 @@ export class AssistantFileWriter {
 
     const mainContent = `# ${selection.projectName} - Development Guidelines
 
-**Role:** You are an expert software engineer specialized in ${selection.language}${archDescription}.
+**Role:** You are an expert software engineer specialized in ${roleFocus}.
 **User's Goal:** Build high-quality, maintainable software following strict project guidelines.
 
 ${buildGuidelineIndex('claude-code', units)}
 ## Quick Reference
 
-${quickReferenceLines(selection.language).join('\n')}
+${quickReferenceLines(selection.languages).join('\n')}
 
 ${workflowsSection}${agenticProfileSection}## Important Notes
 
@@ -159,7 +187,7 @@ ${verificationNotes}
     });
 
     const hooks = await this.hookGenerator.generateHooks(guidelineIds, selection.level);
-    const settingsContent = this.hookGenerator.generateClaudeCodeSettings(hooks, selection.level, selection.language);
+    const settingsContent = this.hookGenerator.generateClaudeCodeSettings(hooks, selection.level, selection.languages);
 
     files.push({
       path: '.claude/settings.json',
@@ -167,7 +195,7 @@ ${verificationNotes}
       type: 'config'
     });
 
-    const subAgents = await this.subAgentGenerator.generateSubAgents(guidelineIds, selection.level, selection.language);
+    const subAgents = await this.subAgentGenerator.generateSubAgents(guidelineIds, selection.level, selection.languages);
     for (const agent of subAgents) {
       files.push({
         path: `.claude/agents/${agent.name}.md`,
@@ -176,7 +204,7 @@ ${verificationNotes}
       });
     }
 
-    const skills = await this.subAgentGenerator.generateSkills(guidelineIds, selection.level, selection.language);
+    const skills = await this.subAgentGenerator.generateSkills(guidelineIds, selection.level, selection.languages);
     for (const skill of skills) {
       files.push({
         path: `.claude/skills/${skill.name}/SKILL.md`,
@@ -205,18 +233,16 @@ ${verificationNotes}
       extras.push('- Custom agents: `.github/agents/*.agent.md` (review, guideline, architecture and security reviewers)');
     }
 
-    const archDescription = selection.architecture === 'other'
-      ? ''
-      : ` and ${selection.architecture}`;
+    const roleFocus = describeRoleFocus(selection, '');
 
     const mainContent = `# GitHub Copilot Instructions
 
-**Role:** You are an expert AI pair programmer specialized in ${selection.language}${archDescription}.
+**Role:** You are an expert AI pair programmer specialized in ${roleFocus}.
 
 ${buildGuidelineIndex('copilot', units)}
 ## Commands
 
-${quickReferenceLines(selection.language).join('\n')}
+${quickReferenceLines(selection.languages).join('\n')}
 ${extras.length ? `\n## Also available\n\n${extras.join('\n')}\n` : ''}
 ${buildAgenticProfileSection('copilot', selection.level)}
 
@@ -237,7 +263,7 @@ ${buildAgenticProfileSection('copilot', selection.level)}
     guidelineIds: string[],
     selection: ProfileSelection
   ): Promise<GeneratedFile[]> {
-    const reviewers = await this.subAgentGenerator.generateSubAgents(guidelineIds, selection.level, selection.language);
+    const reviewers = await this.subAgentGenerator.generateSubAgents(guidelineIds, selection.level, selection.languages);
 
     // Copilot custom agent profile: description is required; tools use the read/search aliases.
     return reviewers.map(agent => ({
@@ -253,9 +279,7 @@ ${buildAgenticProfileSection('copilot', selection.level)}
   ): Promise<GeneratedFile[]> {
     const files: GeneratedFile[] = [...renderGuidelineFiles('antigravity', units)];
 
-    const archDescription = selection.architecture === 'other'
-      ? ''
-      : ` and ${selection.architecture} architecture`;
+    const roleFocus = describeRoleFocus(selection, ' architecture');
 
     // Always-on rule. Antigravity also reads AGENTS.md natively, so this file stays
     // short and the guideline index lives in AGENTS.md only.
@@ -266,7 +290,7 @@ description: "Project role and operating principles"
 
 # Google Antigravity Instructions
 
-**Role:** You are an expert software engineer specialized in ${selection.language}${archDescription}.
+**Role:** You are an expert software engineer specialized in ${roleFocus}.
 
 See \`AGENTS.md\` for project commands and the guideline index. Detailed rules in this folder activate by file glob or when relevant.
 
@@ -536,15 +560,18 @@ Add tool-specific MCP config manually after review.
     units: GuidelineUnit[],
     selection: ProfileSelection
   ): GeneratedFile {
-    const archLine = selection.architecture === 'other'
+    const architectures = namedArchitectures(selection);
+    const archLine = architectures.length === 0
       ? ''
-      : `**Architecture:** ${selection.architecture}\n`;
+      : `${formatProfileLine('Architecture', architectures)}\n`;
 
-    const archSection = selection.architecture === 'other'
+    const archSection = architectures.length === 0
       ? ''
       : `## Architecture
 
-This project follows **${selection.architecture}** architecture. See architecture guidelines in tool-specific files.
+${architectures.length === 1
+  ? `This project follows **${architectures[0]}** architecture.`
+  : `This project combines the ${formatList(architectures.map(name => `**${name}**`))} architectures.`} See architecture guidelines in tool-specific files.
 
 `;
 
@@ -559,14 +586,15 @@ This project follows **${selection.architecture}** architecture. See architectur
 
 ## Project Overview
 
-**Language:** ${selection.language}
-**Type:** ${selection.projectType}
+${formatProfileLine('Language', selection.languages)}
+${formatProfileLine('Type', selection.projectTypes)}
 **Instruction Level:** ${selection.level}
-${archLine}
+${archLine}${formatProfileLine('Datasource', selection.datasources)}
+
 ${buildGuidelineIndex(selection.assistant, units)}
 ## Commands
 
-${commandsSection(selection.language)}
+${commandsSection(selection.languages)}
 
 ## Code Style
 

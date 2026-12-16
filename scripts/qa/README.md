@@ -5,7 +5,7 @@ End-to-end checks that drive the **real compiled CLI** through its interactive w
 
 | Script | What it checks |
 |--------|----------------|
-| `matrix.py` | 4 languages x 4 assistants x 3 levels (48 runs): wizard completes, files are valid (frontmatter, names, JSON, size limits), the project name is used, no foreign-language examples |
+| `matrix.py` | 4 languages x 4 assistants x 3 levels (48 runs): wizard completes, files are valid (frontmatter, names, JSON, size limits), the project name is used, no foreign-language examples; plus one multi-select run (TypeScript + Python, layered + event-driven) that checks the profile lines, per-language commands and glob scoping |
 | `upgrade.py` | Genuine aicgen 1.2.0 output upgraded in place by this build: 1.x files removed, none left over, user files untouched |
 
 ```bash

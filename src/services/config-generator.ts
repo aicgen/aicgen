@@ -66,14 +66,14 @@ export class ConfigGenerator {
 
     try {
       const guidelineIds = options.customGuidelineIds || this.guidelineLoader.getGuidelinesForProfile(
-        options.selection.language,
+        options.selection.languages,
         options.selection.level,
-        options.selection.architecture,
-        options.selection.datasource
+        options.selection.architectures,
+        options.selection.datasources
       );
 
       if (guidelineIds.length === 0) {
-        throw new Error(`No guidelines found for profile: ${options.selection.language}-${options.selection.level}-${options.selection.architecture}`);
+        throw new Error(`No guidelines found for profile: ${options.selection.languages.join('+')}-${options.selection.level}-${options.selection.architectures.join('+')}`);
       }
 
       const files = await this.fileWriter.generateFiles(

@@ -18,6 +18,27 @@ import { isProfileAtLeast } from './agentic-capabilities.js';
 
 export type { GuidelineMapping };
 
+/** True when the guideline has no filter, or its filter shares a value with the selection. */
+function matchesAny<T>(filter: readonly T[] | undefined, selected: readonly T[]): boolean {
+  return !filter || selected.some(value => filter.includes(value));
+}
+
+/**
+ * Datasource rules: a guideline limited to some datasources needs one of the selected ones,
+ * and "none" removes the whole Database category. No selection means no filtering.
+ */
+function matchesDatasources(mapping: GuidelineMapping, datasources?: readonly DatasourceType[]): boolean {
+  if (!datasources?.length) {
+    return true;
+  }
+
+  if (!matchesAny(mapping.datasources, datasources)) {
+    return false;
+  }
+
+  return !(datasources.includes('none') && mapping.category === 'Database');
+}
+
 export class GuidelineLoader {
   private mappings: Record<string, GuidelineMapping>;
   private guidelines: Record<string, string>;
@@ -72,38 +93,32 @@ export class GuidelineLoader {
   }
 
   getGuidelinesForProfile(
-    language: Language,
+    languages: readonly Language[],
     level: InstructionLevel,
-    architecture: ArchitectureType,
-    datasource?: DatasourceType
+    architectures: readonly ArchitectureType[],
+    datasources?: readonly DatasourceType[]
   ): string[] {
     const matchingGuidelines: string[] = [];
 
+    // "full" with an unspecified ("other") architecture keeps every architecture.
+    const includeAllArchitectures = level === 'full' && architectures.includes('other');
+
     for (const [guidelineId, mapping] of Object.entries(this.mappings)) {
-      // Language filter
-      if (mapping.languages && !mapping.languages.includes(language)) {
+      // A guideline applies when its list shares at least one value with the selection.
+      if (!matchesAny(mapping.languages, languages)) {
         continue;
       }
 
-      // Level filter
       if (mapping.levels && !mapping.levels.includes(level)) {
         continue;
       }
 
-      // Architecture filter: only guidelines for the chosen architecture (plus generic ones).
-      // "full" with an unspecified ("other") architecture keeps every architecture.
-      const includeAllArchitectures = level === 'full' && architecture === 'other';
-      if (!includeAllArchitectures && mapping.architectures && !mapping.architectures.includes(architecture)) {
+      // Architecture filter: only guidelines for the chosen architectures (plus generic ones).
+      if (!includeAllArchitectures && !matchesAny(mapping.architectures, architectures)) {
         continue;
       }
 
-      // Datasource filter - skip if guideline requires specific datasource that doesn't match
-      if (datasource && mapping.datasources && !mapping.datasources.includes(datasource)) {
-        continue;
-      }
-
-      // Skip database guidelines entirely if datasource is 'none'
-      if (datasource === 'none' && mapping.category === 'Database') {
+      if (!matchesDatasources(mapping, datasources)) {
         continue;
       }
 
@@ -132,26 +147,32 @@ export class GuidelineLoader {
   }
 
   assembleProfile(
-    language: Language,
+    languages: readonly Language[],
     level: InstructionLevel,
-    architecture: ArchitectureType,
-    datasource?: DatasourceType
+    architectures: readonly ArchitectureType[],
+    datasources?: readonly DatasourceType[]
   ): string {
-    const guidelineIds = this.getGuidelinesForProfile(language, level, architecture, datasource);
+    const guidelineIds = this.getGuidelinesForProfile(languages, level, architectures, datasources);
 
     if (guidelineIds.length === 0) {
-      throw new Error(`No guidelines found for profile: ${language}-${level}-${architecture}`);
+      throw new Error(`No guidelines found for profile: ${languages.join('+')}-${level}-${architectures.join('+')}`);
     }
 
     const guidelineContents = guidelineIds.map(id => this.loadGuideline(id));
     return guidelineContents.join('\n\n---\n\n');
   }
 
-  getGuidelinesByCategory(language?: Language, level?: InstructionLevel, architecture?: ArchitectureType, datasource?: DatasourceType): Record<string, string[]> {
+  /** Every filter is optional; an omitted or empty list means "do not filter on it". */
+  getGuidelinesByCategory(
+    languages?: readonly Language[],
+    level?: InstructionLevel,
+    architectures?: readonly ArchitectureType[],
+    datasources?: readonly DatasourceType[]
+  ): Record<string, string[]> {
     const byCategory: Record<string, string[]> = {};
 
     for (const [guidelineId, mapping] of Object.entries(this.mappings)) {
-      if (language && mapping.languages && !mapping.languages.includes(language)) {
+      if (languages?.length && !matchesAny(mapping.languages, languages)) {
         continue;
       }
 
@@ -160,15 +181,11 @@ export class GuidelineLoader {
       }
 
       // Architecture filter - SKIP for "full" level (include all architectures)
-      if (level !== 'full' && architecture && mapping.architectures && !mapping.architectures.includes(architecture)) {
+      if (level !== 'full' && architectures?.length && !matchesAny(mapping.architectures, architectures)) {
         continue;
       }
 
-      if (datasource && mapping.datasources && !mapping.datasources.includes(datasource)) {
-        continue;
-      }
-
-      if (datasource === 'none' && mapping.category === 'Database') {
+      if (!matchesDatasources(mapping, datasources)) {
         continue;
       }
 
@@ -182,8 +199,13 @@ export class GuidelineLoader {
     return byCategory;
   }
 
-  getCategoryTree(language?: Language, level?: InstructionLevel, architecture?: ArchitectureType, datasource?: DatasourceType): CategoryNode[] {
-    const byCategory = this.getGuidelinesByCategory(language, level, architecture, datasource);
+  getCategoryTree(
+    languages?: readonly Language[],
+    level?: InstructionLevel,
+    architectures?: readonly ArchitectureType[],
+    datasources?: readonly DatasourceType[]
+  ): CategoryNode[] {
+    const byCategory = this.getGuidelinesByCategory(languages, level, architectures, datasources);
 
     return Object.entries(byCategory)
       .map(([name, guidelineIds]) => ({
